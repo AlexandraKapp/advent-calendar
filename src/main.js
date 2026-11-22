@@ -9,10 +9,12 @@ import { buildRecap } from "./recap.js";
 import { buildGame } from "./game.js";
 import { buildGuess } from "./guess.js";
 import { renderAdmin } from "./admin.js";
+import { registerSW, pushOn, togglePush } from "./push.js";
 import { bottleSVG, popCork, wasPopped, rememberPopped } from "./bottle.js";
 
 const app = $("#app");
 const headExtra = $("#headExtra");
+registerSW();
 
 // Reihenfolge der Türchen im Raster (bunt gemischt wie im Prototyp)
 const ORDER = [7, 15, 2, 19, 11, 24, 4, 22, 13, 1, 17, 9, 20, 6, 14, 3, 23, 10, 18, 5, 12, 21, 8, 16];
@@ -73,8 +75,13 @@ function renderHeader() {
         ? '<button class="linkbtn' + (state.preview ? " on" : "") + '" id="previewBtn" type="button">Vorschau ' + (state.preview ? "an" : "aus") + "</button>" +
           '<button class="linkbtn' + (location.hash === "#admin" ? " on" : "") + '" id="adminBtn" type="button">Admin</button>'
         : "") +
+      '<button class="linkbtn" id="pushBtn" type="button">Erinnerung</button>' +
       '<button class="linkbtn" id="logoutBtn" type="button">Abmelden</button>' +
     "</div>";
+  const pushBtn = $("#pushBtn");
+  const paintPush = on => { pushBtn.textContent = "Erinnerung " + (on ? "an" : "aus"); pushBtn.classList.toggle("on", on); };
+  pushOn().then(paintPush).catch(() => paintPush(false));
+  pushBtn.addEventListener("click", async () => { pushBtn.disabled = true; pushBtn.textContent = "Erinnerung …"; paintPush(await togglePush()); pushBtn.disabled = false; });
   $("#renameBtn").addEventListener("click", () => {
     renderName(app, {
       current: state.profile.name, userId: state.userId,
@@ -83,7 +90,7 @@ function renderHeader() {
     });
   });
   $("#logoutBtn").addEventListener("click", async () => {
-    if (!confirm("Wirklich abmelden? Zum Wiederkommen brauchst du einen neuen Link per Mail.")) return;
+    if (!confirm("Wirklich abmelden? Zum Wiederkommen brauchst du einen neuen Code per Mail.")) return;
     await sb.auth.signOut();
   });
   if (state.isAdmin) {
@@ -118,7 +125,8 @@ function showHelp() {
     "<li>Spiele: Rangplatz 1–3 bekommt <b>3 / 2 / 1</b></li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
-    "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p></div>";
+    "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
+    "<h3>Erinnerung um 8 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du jeden Morgen eine Nachricht, wenn ein neues Türchen offen ist. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";
 }
 
 // ---------- Kalender-Raster ----------

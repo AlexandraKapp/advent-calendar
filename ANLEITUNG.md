@@ -136,6 +136,27 @@ Schick der Gruppe einfach den Link, z. B. per WhatsApp:
 
 ---
 
+## Morgen-Erinnerung um 8 Uhr (Web-Push), einmalig einrichten
+
+Die Erinnerung braucht ein Schlüsselpaar und ein Geheimnis. Nichts davon gehört ins Repo.
+
+1. Schlüsselpaar erzeugen (im Terminal):
+   `npx web-push@3.6.7 generate-vapid-keys`
+2. **Öffentlichen** Schlüssel als GitHub-Variable `VITE_VAPID_PUBLIC_KEY` eintragen
+   (Settings → Secrets and variables → Actions → Variables). Der darf im Browser stehen.
+3. Ein langes zufälliges Geheimnis ausdenken, z. B. `openssl rand -hex 24`.
+4. Geheimnisse für die Funktion setzen (Terminal, im Projektordner):
+   `supabase secrets set --project-ref <ref> VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… REMINDER_SECRET=…`
+5. Im Supabase-Dashboard → SQL Editor einmal ausführen (gleiches Geheimnis wie oben):
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/erinnerung', 'erinnerung_url');
+   select vault.create_secret('<REMINDER_SECRET>', 'erinnerung_secret');
+   ```
+6. Pushen. Die Pipeline spielt Tabelle und Zeitplan ein und lädt die Funktion `erinnerung` hoch.
+
+Test ohne bis Dezember zu warten (schickt nur an deine eigenen Geräte):
+`curl -X POST https://<ref>.supabase.co/functions/v1/erinnerung -H "x-erinnerung: <REMINDER_SECRET>" -d '{"test":true,"day":1,"user_id":"<deine user-id>"}'`
+
 ## Rätsel bearbeiten
 
 - **Am einfachsten:** In der App auf **🛠️ Admin** tippen, ein Türchen aufklappen, ändern, **Speichern**.

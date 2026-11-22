@@ -417,3 +417,7 @@ enabled = true
 [auth.email.template.magic_link]
 subject = "Dein Login für den Brunchies-Adventskalender 🎄"
 content_path = "./supabase/templates/magic_link.html"
+
+# Morgen-Erinnerung: wird von pg_cron mit eigenem Geheimnis aufgerufen, nicht mit einem Login
+[functions.erinnerung]
+verify_jwt = false
