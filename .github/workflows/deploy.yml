@@ -8,6 +8,8 @@
 #   Variables: SUPABASE_PROJECT_REF, SUPABASE_POOLER_URL (ohne Passwort), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY,
 #              VERCEL_ORG_ID, VERCEL_PROJECT_ID, VITE_VAPID_PUBLIC_KEY (öffentlicher Schlüssel für die Erinnerung)
 # Rätsel und Lösungen laufen NICHT über diese Pipeline, die bleiben nur in der Datenbank.
+# Edge Functions (supabase/functions) auch nicht: der Token darf das nicht. Von Hand hochladen mit
+#   supabase functions deploy erinnerung --use-api --project-ref <ref>
 
 name: Deploy
 
@@ -39,8 +41,6 @@ jobs:
           printf '%s' "${{ vars.SUPABASE_POOLER_URL }}" > supabase/.temp/pooler-url
       - name: Neue Migrationen einspielen
         run: supabase db push --linked < /dev/null
-      - name: Edge Functions hochladen
-        run: supabase functions deploy --use-api --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
 
   vercel:
     name: Webseite (Vercel)

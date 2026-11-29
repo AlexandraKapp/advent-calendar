@@ -152,7 +152,8 @@ Die Erinnerung braucht ein Schlüsselpaar und ein Geheimnis. Nichts davon gehör
    select vault.create_secret('https://<ref>.supabase.co/functions/v1/erinnerung', 'erinnerung_url');
    select vault.create_secret('<REMINDER_SECRET>', 'erinnerung_secret');
    ```
-6. Pushen. Die Pipeline spielt Tabelle und Zeitplan ein und lädt die Funktion `erinnerung` hoch.
+6. Funktion hochladen: `supabase functions deploy erinnerung --use-api --project-ref <ref>`
+   (die Pipeline darf das nicht), dann pushen. Die Pipeline spielt Tabelle und Zeitplan ein.
 
 Test ohne bis Dezember zu warten (schickt nur an deine eigenen Geräte):
 `curl -X POST https://<ref>.supabase.co/functions/v1/erinnerung -H "x-erinnerung: <REMINDER_SECRET>" -d '{"test":true,"day":1,"user_id":"<deine user-id>"}'`
