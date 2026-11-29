@@ -18,7 +18,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   const drawHtml =
     '<div data-mode="draw" class="stack"><div class="pad-wrap"><canvas id="pad" width="800" height="800" aria-label="Zeichenfläche"></canvas><span class="timer" id="timer">' + secs + " s</span></div>" +
     '<div class="tools" id="tools"></div>' +
-    (secs ? '<p class="small">Der Countdown startet mit deinem ersten Strich.</p>' : "") +
+    (secs ? '<p class="small">Der Countdown startet mit deinem ersten Strich. Du hast 3 Versuche: Zweimal darfst du neu anfangen.</p>' : "") +
     '<button class="btn ghost" id="clearBtn" type="button">Nochmal von vorn</button></div>';
   const textHtml =
     '<div data-mode="text" class="stack"><label for="cardText" class="sr">Dein Text</label>' +
@@ -68,7 +68,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     showMode("foto");
   }
 
-  if ($("#pad", body)) pad = setupPad(body, secs);
+  if ($("#pad", body)) pad = setupPad(body, secs, day);
   if ($("#photo", body)) {
     const input = $("#photo", body), prev = $("#photoPrev", body);
     input.addEventListener("change", async () => {
@@ -209,7 +209,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
 }
 
 // ---------- Zeichenfläche mit Countdown ----------
-function setupPad(body, secs) {
+function setupPad(body, secs, day) {
   const cv = $("#pad", body);
   const cx = cv.getContext("2d");
   const timerEl = $("#timer", body);
@@ -255,9 +255,23 @@ function setupPad(body, secs) {
     last = p;
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
-  $("#clearBtn", body).addEventListener("click", () => {
+  // Mit Countdown: 3 Versuche, also höchstens zweimal neu anfangen (gemerkt pro Gerät)
+  const clearBtn = $("#clearBtn", body);
+  const MAX_RESTARTS = 2, KEY = "neu-anfangen:" + state.userId + ":" + day + ":" + (state.resetAt || "");
+  const label = n => "Nochmal von vorn (noch " + n + "×)";
+  let restarts = 0;
+  try { restarts = parseInt(localStorage.getItem(KEY), 10) || 0; } catch { /* egal */ }
+  const paintClear = () => { if (!secs) return; clearBtn.textContent = label(MAX_RESTARTS - restarts); clearBtn.hidden = restarts >= MAX_RESTARTS; };
+  paintClear();
+  clearBtn.addEventListener("click", () => {
+    if (secs && started) {
+      if (restarts >= MAX_RESTARTS) return;
+      restarts++;
+      try { localStorage.setItem(KEY, String(restarts)); } catch { /* egal */ }
+    }
     clearInterval(iv); clear(); started = false; over = false; left = secs; dirty = false;
     timerEl.textContent = left + " s"; timerEl.classList.remove("hot"); cv.classList.remove("done");
+    paintClear();
   });
   onCleanup(() => clearInterval(iv));
   return { isDirty: () => dirty };
