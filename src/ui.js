@@ -6,7 +6,7 @@ export const colorFor = day => COLORS[day % COLORS.length];
 
 export const KIND_LABEL = {
   emoji: "Emoji-Rätsel", wort: "Worträtsel", aufgabe: "Emoji-Challenge", frage: "Frage", meme: "Caption this", schaetzen: "Schätzfrage", spiel: "Mini-Spiel", raten: "Wer ist das?", foto: "Foto-Challenge", frei: "Kreativ-Challenge",
-  zeichnen: "Zeichen-Challenge", rueckblick: "Rückblick",
+  zeichnen: "Zeichen-Challenge", rueckblick: "Rückblick", filme: "Film-Quiz",
 };
 
 export function esc(s) {
