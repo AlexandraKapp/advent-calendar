@@ -52,6 +52,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
       if (!data) return;
       task.innerHTML = 'Dein geheimer Begriff: <b class="who">' + esc(data) + "</b>";
       task.insertAdjacentHTML("afterend", '<p class="note-inline">Nicht verraten! ' + esc(door.question || "") + "</p>");
+      if (!overview.is_open) { postBtn.hidden = true; task.insertAdjacentHTML("afterend", '<p class="note-inline"><b>Vorschau: Der Begriff ist nur ein Beispiel. Posten geht erst am Tag selbst.</b></p>'); }
     });
   }
   const maker = $("#maker", body);

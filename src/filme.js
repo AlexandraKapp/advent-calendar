@@ -27,7 +27,10 @@ const T = {
 };
 
 export async function buildFilme({ day, door, body, overview }) {
-  if (overview.is_revealed || overview.done) return finish();
+  // Admin-Vorschau vor dem Tag: durchspielen ohne Speichern (der Server prüft trotzdem die Antworten)
+  const preview = !overview.is_open;
+  let pItems = null, pIdx = 0, pRight = 0;
+  if (!preview && (overview.is_revealed || overview.done)) return finish();
 
   body.innerHTML =
     '<div class="emoji small">' + esc(door.emoji) + '</div><p class="question">' + esc(door.question || T.ask) + "</p>" +
@@ -39,16 +42,28 @@ export async function buildFilme({ day, door, body, overview }) {
   // Schon angefangen? Dann direkt weiter, sonst erst Startknopf
   if (overview.started_film) next();
   else {
-    box.innerHTML = '<p class="note-inline">' + T.startNote + '</p><button class="btn" type="button" id="goFilm">' + T.start + "</button>";
+    box.innerHTML = (preview ? '<p class="note-inline"><b>Vorschau: Es wird nichts gespeichert. Mitspielen geht erst am Tag selbst.</b></p>' : "") + '<p class="note-inline">' + T.startNote + '</p><button class="btn" type="button" id="goFilm">' + T.start + "</button>";
     $("#goFilm", box).addEventListener("click", next, { once: true });
   }
 
   async function next() {
     stop();
-    const { data, error } = await sb.rpc("film_next", { d: day });
-    if (error) { box.innerHTML = '<p class="note">' + esc(friendlyError(error)) + "</p>"; return; }
-    const it = data && data[0];
-    if (!it) return finish();
+    let it;
+    if (preview) {
+      if (!pItems) {
+        const { data, error } = await sb.rpc("film_preview", { d: day });
+        if (error) { box.innerHTML = '<p class="note">' + esc(friendlyError(error)) + "</p>"; return; }
+        pItems = data || [];
+      }
+      if (pIdx >= pItems.length) { box.innerHTML = '<p class="quiz-sum">' + (r => (n => "Vorschau: " + r + " von " + n + " richtig.")(pItems.length))(pRight) + "</p>"; return; }
+      it = { ...pItems[pIdx], pos: pIdx + 1, left_secs: 20 };
+      pIdx++;
+    } else {
+      const { data, error } = await sb.rpc("film_next", { d: day });
+      if (error) { box.innerHTML = '<p class="note">' + esc(friendlyError(error)) + "</p>"; return; }
+      it = data && data[0];
+      if (!it) return finish();
+    }
     overview.started_film = true;
     box.innerHTML =
       '<p class="quiz-count">' + T.film(it.pos, it.total) + "</p>" +
@@ -65,16 +80,19 @@ export async function buildFilme({ day, door, body, overview }) {
     async function send() {
       if (sent) return;
       sent = true; stop(); input.disabled = true; form.querySelector("button").disabled = true;
-      const { data: r, error: e } = await sb.rpc("film_answer", { d: day, n: it.nr, ans: input.value.trim() });
+      const { data: r, error: e } = preview
+        ? await sb.rpc("film_preview_check", { d: day, n: it.nr, ans: input.value.trim() })
+        : await sb.rpc("film_answer", { d: day, n: it.nr, ans: input.value.trim() });
       if (e || !r || !r[0]) { fb.textContent = friendlyError(e); fb.className = "feedback no"; return; }
       const res = r[0];
+      if (preview && res.correct) pRight++;
       cd.hidden = true;
       fb.textContent = res.correct ? T.right : res.late || !input.value.trim() ? T.late(res.solution) : T.wrong(res.solution);
       fb.className = "feedback " + (res.correct ? "yes" : "no");
       const last = it.pos >= it.total;
       const nx = document.createElement("button");
       nx.type = "button"; nx.className = "btn"; nx.textContent = last ? T.done : T.next;
-      nx.addEventListener("click", () => (last ? finish() : next()));
+      nx.addEventListener("click", () => (last && !preview ? finish() : next()));
       box.append(nx); nx.focus();
     }
     form.addEventListener("submit", e => { e.preventDefault(); send(); });
