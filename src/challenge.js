@@ -1,6 +1,6 @@
 import { sb, BUCKET } from "./supabase.js";
 import { state } from "./state.js";
-import { loadReactions, reactionBar } from "./reactions.js";
+import { loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, ANON_NAME } from "./reactions.js";
 import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
 import { shrinkImage, exportCanvas } from "./images.js";
 import { isPersonal, showTask, targetsFor } from "./person.js";
@@ -146,12 +146,17 @@ export function buildChallenge({ day, door, body, overview }) {
     (signed || []).forEach(s => { if (s.signedUrl) urlFor[s.path] = s.signedUrl; });
 
     gal.innerHTML = "";
+    const anon = isAnon(door.kind, overview);
+    if (anon) {
+      rows.sort((a, b) => (b.user_id === state.userId ? 1 : 0) - (a.user_id === state.userId ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
+      const n = document.createElement("p"); n.className = "note anon-note"; n.textContent = ANON_NOTE; gal.append(n);
+    }
     rows.forEach(r => {
       const fig = document.createElement("figure");
       const im = document.createElement("img");
-      im.src = urlFor[r.path] || ""; im.alt = "Beitrag von " + (r.profiles ? r.profiles.name : "jemandem"); im.loading = "lazy";
+      im.src = urlFor[r.path] || ""; im.alt = "Beitrag von " + (anon || !r.profiles ? "jemandem" : r.profiles.name); im.loading = "lazy";
       const cap = document.createElement("figcaption");
-      cap.textContent = (r.user_id === state.userId ? "Du" : (r.profiles ? r.profiles.name : "Jemand")) +
+      cap.textContent = (r.user_id === state.userId ? "Du" : anon ? ANON_NAME : (r.profiles ? r.profiles.name : "Jemand")) +
         (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
       fig.append(im, cap, reactionBar(day, r.user_id, r.id, reactMap));
       if (state.isAdmin) { // nur die Admin darf löschen (ein Versuch pro Türchen)

@@ -13,6 +13,14 @@ const ADD_ICON =
   '<circle cx="19" cy="5" r="4.2" fill="var(--react-add-bg, #fff)"/><path d="M19 2.6v4.8M16.6 5h4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const MAX_PER_ITEM = 3;
 
+// Bei allem, was nur über Reaktionen Punkte bringt: Namen erst ab dem nächsten Tag zeigen,
+// damit die Reaktionen nicht davon abhängen, wer etwas geschrieben hat.
+export const isAnon = (kind, overview) => hasReactions(kind) && !(overview && overview.is_revealed);
+// Feste, aber zufällig wirkende Reihenfolge (nicht nach Zeit, sonst verrät die Reihenfolge etwas)
+export const anonOrder = (day, id) => { let h = 2166136261 ^ day; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+export const ANON_NOTE = "Von wem was ist, siehst du ab morgen. So bleiben die Reaktionen fair.";
+export const ANON_NAME = "Anonym";
+
 export const hasReactions = kind => ["aufgabe", "frage", "meme", "foto", "zeichnen", "frei"].includes(kind);
 
 // Ist das ein Emoji (und kein Text)? Gleiche Regel wie in der Datenbank.

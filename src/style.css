@@ -423,3 +423,5 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .countdown.hot .bar span { background: var(--no); }
 .answers li span.late { color: #8a7f6c; font-style: italic; }
 .no-google { margin: 0; font-weight: 700; font-size: .95rem; }
+.anon-note { font-size: .9rem; opacity: .8; }
+.gallery .anon-note, #gallery > .anon-note { grid-column: 1 / -1; }

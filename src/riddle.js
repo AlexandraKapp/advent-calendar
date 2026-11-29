@@ -2,7 +2,7 @@ import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { $, esc, plural, setFeedback, friendlyError } from "./ui.js";
 import { isPersonal, showTask, targetsFor, emojiCount } from "./person.js";
-import { hasReactions, loadReactions, reactionBar } from "./reactions.js";
+import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, ANON_NAME } from "./reactions.js";
 
 export const TIMEOUT = "⏱"; // so steht „Zeit abgelaufen“ in der Datenbank
 
@@ -46,6 +46,7 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
   const gcount = $("#gcount", body);
   const input = $("#answer", body);
   let totalCount = overview.count || 0;
+  const anon = isAnon(door.kind, overview);
   let targetOf = {};
   let reactMap = {};
   if (isTask) showTask($("#task", body), day, door.question || (isMeme ? "Caption this!" : ""));
@@ -106,7 +107,9 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
       rows.sort((a, b) => off(a) - off(b));
       let rank = 0, last = null;
       rows.forEach((r, i) => { const o = off(r); if (o !== last) { rank = i + 1; last = o; } r.rank = o === Infinity ? 0 : rank; r.off = o; });
-    } else rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0));
+    } else if (anon) rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
+    else rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0));
+    if (anon) { const n = document.createElement("li"); n.className = "note anon-note"; n.textContent = ANON_NOTE; list.append(n); }
     if (justSent && mine) {
       justSent = false;
       if (isGuess && mine.off !== undefined && mine.off !== Infinity) setFeedback(fb, mine.off === 0 ? "Genau richtig." : "Abgeschickt. Du liegst " + fmt(mine.off) + " daneben.", "yes");
@@ -120,7 +123,7 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
       if (marked) li.className = r.correct ? "right" : "wrong";
       const who = document.createElement("b");
       who.textContent = (r.rank ? r.rank + ". " : "") +
-        (r.is_me ? "Du" : r.name) + (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
+        (r.is_me ? "Du" : anon ? ANON_NAME : r.name) + (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
       const late = r.answer === TIMEOUT;
       const txt = document.createElement("span"); txt.textContent = late ? "⏱ Zeit abgelaufen" : r.answer;
       if (late) txt.classList.add("late");
