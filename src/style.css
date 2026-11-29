@@ -441,3 +441,4 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .answers.board small { font-weight: 400; opacity: .7; }
 #qall li span.emoji-answer, #mine li span.emoji-answer { flex: 0 0 auto; white-space: nowrap; }
 #qall li small { margin-left: auto; white-space: nowrap; }
+.montag-img { width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: contain; border: 3px solid var(--ink); border-radius: 8px; background: #fffaf0; justify-self: center; }

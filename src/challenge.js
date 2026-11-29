@@ -9,8 +9,10 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   // foto: nur Foto · zeichnen: nur Zeichnen mit Countdown · frei: Text oder Zeichnen (ohne eigenen Strich-Countdown)
   const isFree = door.kind === "frei";
   const personal = isPersonal(door.question);
-  const secs = door.kind === "zeichnen" ? (door.seconds || 30) : 0;
-  let mode = door.kind === "zeichnen" ? "draw" : "foto";
+  const montag = door.kind === "montag"; // Montagsmaler: geheimen Begriff zeichnen, ab 18 Uhr raten die anderen
+  const isDraw = door.kind === "zeichnen" || montag;
+  const secs = isDraw ? (door.seconds || 30) : 0;
+  let mode = isDraw ? "draw" : "foto";
 
   const fotoHtml =
     '<div data-mode="foto"><label class="btn upload" for="photo">Foto machen oder auswählen</label><input type="file" id="photo" accept="image/*" class="sr">' +
@@ -33,7 +35,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
       (isFree ? '<div class="modes" role="tablist">' +
         '<button type="button" class="on" data-pick="text">Aa Text</button>' +
         '<button type="button" data-pick="draw">Zeichnen</button></div>' : "") +
-      (door.kind === "zeichnen" ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
+      (isDraw ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
       '<button class="btn" id="postBtn" type="button"' + (door.kind === "foto" ? " hidden" : "") + ">Posten</button>" +
       '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet.</p>' +
     "</div>" +
@@ -44,6 +46,14 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   const fb = $("#feedback", body);
 
   showTask($("#task", body), day, door.question || "");
+  if (montag) {
+    const task = $("#task", body);
+    sb.rpc("montag_term", { d: day }).then(({ data }) => {
+      if (!data) return;
+      task.innerHTML = 'Dein geheimer Begriff: <b class="who">' + esc(data) + "</b>";
+      task.insertAdjacentHTML("afterend", '<p class="note-inline">Nicht verraten! ' + esc(door.question || "") + "</p>");
+    });
+  }
   const maker = $("#maker", body);
   // Frühere Tage: nur noch ansehen und reagieren (die Datenbank lässt auch nichts mehr hochladen)
   const over = !!overview.is_revealed && !(state.isAdmin && state.preview); // Admin nur in der Vorschau
@@ -155,6 +165,13 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     if (error) { gal.innerHTML = '<p class="note">Die Galerie lässt sich gerade nicht laden.</p>'; return; }
     const mine = rows.find(r => r.user_id === state.userId);
     maker.hidden = !!mine || over; // eigener Beitrag da oder Tag vorbei: Werkzeuge ausblenden
+    if (montag && !overview.is_revealed) {
+      gcount.textContent = "";
+      gal.innerHTML = '<p class="note">' + (mine
+        ? "Deine Zeichnung ist gespeichert. Um 18 Uhr startet das Raten: Dann tippst du ein, was die anderen gezeichnet haben."
+        : "Abgabe bis 18 Uhr. Danach rät die Gruppe, was auf den Zeichnungen zu sehen ist.") + "</p>";
+      return;
+    }
     if (!mine && !timeUp && !state.isAdmin && !overview.is_revealed && !(state.overview[24] && state.overview[24].is_open)) {
       const n = overview.count || 0;
       gcount.textContent = n ? plural(n, "Beitrag", "Beiträge") : "";

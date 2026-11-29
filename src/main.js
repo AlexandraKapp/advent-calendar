@@ -10,6 +10,7 @@ import { buildGame } from "./game.js";
 import { buildGuess } from "./guess.js";
 import { buildQuiz } from "./quiz.js";
 import { buildFilme } from "./filme.js";
+import { buildMontag } from "./montag.js";
 import { renderAdmin } from "./admin.js";
 import { registerSW, pushOn, togglePush } from "./push.js";
 import { bottleSVG, popCork, wasPopped, rememberPopped } from "./bottle.js";
@@ -124,7 +125,7 @@ function showHelp() {
     "<p>" + INTRO + "</p>" +
     "<h3>So gibt es Punkte</h3><ul>" +
     "<li>Rätsel richtig: <b>2</b></li>" +
-    "<li>Spiele, Schätzfragen, Film- und Emoji-Quiz: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
+    "<li>Spiele, Schätzfragen, Film-Quiz, Emoji-Quiz und Montagsmaler: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
@@ -260,6 +261,7 @@ async function openDoor(day) {
   else if (door.kind === "raten") buildGuess(ctx);
   else if (door.kind === "aufgabe" && o.quiz) buildQuiz(ctx);
   else if (door.kind === "filme") buildFilme(ctx);
+  else if (door.kind === "montag") buildMontag(ctx);
   else if (door.kind === "foto" || door.kind === "zeichnen" || door.kind === "frei") buildChallenge(ctx);
   else buildRiddle(ctx);
 }
