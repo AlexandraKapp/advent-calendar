@@ -1,6 +1,6 @@
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
-import { $, esc, plural, setFeedback, friendlyError } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, fmtDur } from "./ui.js";
 import { isPersonal, showTask, targetsFor, emojiCount } from "./person.js";
 import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, fillName } from "./reactions.js";
 
@@ -36,7 +36,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
         ? '<textarea id="answer" maxlength="300" rows="3" placeholder="Deine Antwort"></textarea>'
         : '<input type="text" id="answer" maxlength="120" autocomplete="off" placeholder="' + (isEmojiTask ? "Deine 3 Emojis" : isMeme ? "Deine Caption" : isGuess ? "Deine Schätzung (Zahl)" : "Deine Antwort") + '"' + (isEmojiTask ? ' class="emoji-input"' : isGuess ? ' inputmode="decimal"' : "") + ">") +
       '<button class="btn" type="submit" id="sendBtn">Abschicken</button></form>' +
-      '<p class="note-inline" id="onceNote">Du hast einen Versuch' + (deadline ? " und " + (door.countdown || 30) + " Sekunden" : "") + ". " + (isTask ? "Danach siehst du die Antworten der anderen." : isGuess ? "Danach siehst du die richtige Zahl und die Schätzungen der anderen." : "Danach siehst du die Lösung und die Antworten der anderen.") + "</p>") +
+      '<p class="note-inline" id="onceNote">Du hast einen Versuch' + (deadline ? " und " + fmtDur(door.countdown || 30) : "") + ". " + (isTask ? "Danach siehst du die Antworten der anderen." : isGuess ? "Danach siehst du die richtige Zahl und die Schätzungen der anderen." : "Danach siehst du die Lösung und die Antworten der anderen.") + "</p>") +
     '<p class="feedback" id="feedback" aria-live="polite"></p>' +
     '<div class="gallery-head"><h3>' + (isMeme ? "Captions" : isGuess ? "Schätzungen" : "Antworten") + '</h3><span id="gcount"></span></div>' +
     '<ul class="answers" id="answers"><li class="note">Lädt …</li></ul>';

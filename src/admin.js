@@ -51,7 +51,7 @@ export async function renderAdmin(app) {
 }
 
 // Arten, bei denen ein Countdown möglich ist (bei Haiku einfach leer lassen)
-const COUNTDOWN_KINDS = ["emoji", "wort", "schaetzen", "aufgabe", "frage", "meme"];
+const COUNTDOWN_KINDS = ["emoji", "wort", "schaetzen", "aufgabe", "frage", "meme", "frei"];
 
 function doorEditor(day, d, s) {
   d = d || { day, kind: "emoji", category: "", emoji: "", question: "", short: "", seconds: null, countdown: 30 };

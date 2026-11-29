@@ -2,7 +2,7 @@ import "./style.css";
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { renderLogin, renderName } from "./auth.js";
-import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, friendlyError } from "./ui.js";
+import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, friendlyError, fmtDur } from "./ui.js";
 import { buildRiddle } from "./riddle.js";
 import { buildChallenge } from "./challenge.js";
 import { buildRecap } from "./recap.js";
@@ -266,7 +266,7 @@ async function openDoor(day) {
 function startScreen(body, secs, guess) {
   return new Promise(resolve => {
     body.innerHTML =
-      '<div class="start-gate"><p class="question">Für diese Frage hast du <b>' + secs + " Sekunden</b>.</p>" +
+      '<div class="start-gate"><p class="question">Dafür hast du <b>' + fmtDur(secs) + "</b>.</p>" +
       (guess ? '<p class="no-google">Es ist eine Schätzfrage: bitte nicht online nachschauen!</p>' : "") +
       '<p class="note-inline">Die Zeit läuft ab dem Start, auch wenn du das Fenster schließt. Du hast einen Versuch.</p>' +
       '<button class="btn" type="button" id="goBtn">Los geht\'s</button></div>';

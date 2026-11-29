@@ -88,3 +88,6 @@ export function friendlyError(err) {
     return "Der Code ist abgelaufen oder falsch. Fordere einen neuen an.";
   return "Das hat nicht geklappt. Versuch es gleich nochmal.";
 }
+
+// 300 → „5 Minuten“, 30 → „30 Sekunden“
+export const fmtDur = s => s >= 60 && s % 60 === 0 ? (s / 60) + (s === 60 ? " Minute" : " Minuten") : s + " Sekunden";

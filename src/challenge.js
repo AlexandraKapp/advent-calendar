@@ -5,7 +5,7 @@ import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
 import { shrinkImage, exportCanvas } from "./images.js";
 import { isPersonal, showTask, targetsFor } from "./person.js";
 
-export function buildChallenge({ day, door, body, overview }) {
+export function buildChallenge({ day, door, body, overview, deadline }) {
   // foto: nur Foto · zeichnen: nur Zeichnen mit Countdown · frei: Foto, Zeichnen (ohne Countdown) oder Text
   const isFree = door.kind === "frei";
   const personal = isPersonal(door.question);
@@ -28,6 +28,7 @@ export function buildChallenge({ day, door, body, overview }) {
   body.innerHTML =
     '<div class="emoji small">' + esc(door.emoji) + "</div>" +
     '<p class="question" id="task"></p>' +
+    (deadline ? '<div class="countdown" id="countdown"><span class="cd-num" id="cdNum"></span><div class="bar"><span id="cdBar"></span></div></div>' : "") +
     '<div id="maker" class="stack">' +
       (isFree ? '<div class="modes" role="tablist">' +
         '<button type="button" class="on" data-pick="foto">Foto</button>' +
@@ -91,10 +92,14 @@ export function buildChallenge({ day, door, body, overview }) {
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(redraw);
   }
 
-  postBtn.addEventListener("click", async () => {
+  let timeUp = false, timer = null, posting = false;
+  async function post(auto) {
     if (mode === "draw") pending = pad.isDirty() ? await exportCanvas($("#pad", body)) : null;
     if (mode === "text") pending = $("#cardText", body).value.trim() ? await exportCanvas($("#card", body)) : null;
+    if (!pending && auto) { timeUp = true; maker.hidden = true; setFeedback(fb, "Zeit abgelaufen. Du siehst jetzt, was die anderen gepostet haben.", "no"); loadGallery(); return; }
     if (!pending) { setFeedback(fb, mode === "draw" ? "Erst zeichnen!" : mode === "text" ? "Erst etwas schreiben!" : "Erst ein Foto auswählen.", "no"); return; }
+    if (posting) return;
+    posting = true;
     postBtn.disabled = true; postBtn.textContent = "Wird gepostet …";
     const path = day + "/" + state.userId + "/" + crypto.randomUUID() + ".jpg";
     const up = await sb.storage.from(BUCKET).upload(path, pending, { contentType: "image/jpeg", upsert: false });
@@ -104,6 +109,8 @@ export function buildChallenge({ day, door, body, overview }) {
       error = ins.error;
       if (error) await sb.storage.from(BUCKET).remove([path]); // aufräumen
     }
+    posting = false;
+    if (error && auto) { timeUp = true; maker.hidden = true; loadGallery(); }
     postBtn.disabled = false; postBtn.textContent = "Posten";
     if (error) {
       setFeedback(fb, /duplicate|unique/i.test(error.message || "")
@@ -114,7 +121,27 @@ export function buildChallenge({ day, door, body, overview }) {
     pending = null;
     setFeedback(fb, "Gepostet.", "yes");
     loadGallery();
-  });
+  }
+  postBtn.addEventListener("click", () => post(false));
+
+
+  // Countdown (z. B. Tattoo): bei 0 wird gepostet, was da ist
+  function stopCountdown() { if (timer) clearInterval(timer); timer = null; const c = $("#countdown", body); if (c) c.hidden = true; }
+  if (deadline && !over) {
+    const total = (door.countdown || 300) * 1000;
+    const num = $("#cdNum", body), bar = $("#cdBar", body), box = $("#countdown", body);
+    const tick = () => {
+      if (!body.isConnected || maker.hidden) { stopCountdown(); return; }
+      const left = Math.max(0, deadline - performance.now());
+      const sec = Math.ceil(left / 1000);
+      num.textContent = sec >= 60 ? Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") : sec;
+      bar.style.width = (left / total) * 100 + "%";
+      box.classList.toggle("hot", left <= 10000);
+      if (left <= 0 && !posting) { stopCountdown(); post(true); }
+    };
+    tick();
+    timer = setInterval(tick, 250);
+  }
 
   // ---------- Galerie ----------
   const gal = $("#gallery", body);
@@ -129,7 +156,7 @@ export function buildChallenge({ day, door, body, overview }) {
     if (error) { gal.innerHTML = '<p class="note">Die Galerie lässt sich gerade nicht laden.</p>'; return; }
     const mine = rows.find(r => r.user_id === state.userId);
     maker.hidden = !!mine || over; // eigener Beitrag da oder Tag vorbei: Werkzeuge ausblenden
-    if (!mine && !state.isAdmin && !overview.is_revealed && !(state.overview[24] && state.overview[24].is_open)) {
+    if (!mine && !timeUp && !state.isAdmin && !overview.is_revealed && !(state.overview[24] && state.overview[24].is_open)) {
       const n = overview.count || 0;
       gcount.textContent = n ? plural(n, "Beitrag", "Beiträge") : "";
       gal.innerHTML = '<p class="note locked-gal">' + (n
