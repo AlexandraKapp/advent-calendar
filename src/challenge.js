@@ -6,7 +6,7 @@ import { shrinkImage, exportCanvas } from "./images.js";
 import { isPersonal, showTask, targetsFor } from "./person.js";
 
 export function buildChallenge({ day, door, body, overview, deadline }) {
-  // foto: nur Foto · zeichnen: nur Zeichnen mit Countdown · frei: Foto, Zeichnen (ohne Countdown) oder Text
+  // foto: nur Foto · zeichnen: nur Zeichnen mit Countdown · frei: Text oder Zeichnen (ohne eigenen Strich-Countdown)
   const isFree = door.kind === "frei";
   const personal = isPersonal(door.question);
   const secs = door.kind === "zeichnen" ? (door.seconds || 30) : 0;
@@ -31,10 +31,9 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     (deadline ? '<div class="countdown" id="countdown"><span class="cd-num" id="cdNum"></span><div class="bar"><span id="cdBar"></span></div></div>' : "") +
     '<div id="maker" class="stack">' +
       (isFree ? '<div class="modes" role="tablist">' +
-        '<button type="button" class="on" data-pick="foto">Foto</button>' +
-        '<button type="button" data-pick="draw">Zeichnen</button>' +
-        '<button type="button" data-pick="text">Aa Text</button></div>' : "") +
-      (door.kind === "zeichnen" ? drawHtml : door.kind === "foto" ? fotoHtml : fotoHtml + drawHtml + textHtml) +
+        '<button type="button" class="on" data-pick="text">Aa Text</button>' +
+        '<button type="button" data-pick="draw">Zeichnen</button></div>' : "") +
+      (door.kind === "zeichnen" ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
       '<button class="btn" id="postBtn" type="button"' + (door.kind === "foto" ? " hidden" : "") + ">Posten</button>" +
       '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet.</p>' +
     "</div>" +
@@ -65,7 +64,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   }
   if (isFree) {
     maker.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => showMode(b.dataset.pick)));
-    showMode("foto");
+    showMode("text");
   }
 
   if ($("#pad", body)) pad = setupPad(body, secs, day);
