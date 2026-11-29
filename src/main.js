@@ -126,7 +126,7 @@ function showHelp() {
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
-    "<h3>Erinnerung um 8 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du jeden Morgen eine Nachricht, wenn ein neues Türchen offen ist. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";
+    "<h3>Erinnerung um 8 und 18 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du morgens eine Nachricht, wenn ein neues Türchen offen ist, und abends um 18 Uhr eine, damit du siehst, was die anderen geantwortet haben. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";
 }
 
 // ---------- Kalender-Raster ----------

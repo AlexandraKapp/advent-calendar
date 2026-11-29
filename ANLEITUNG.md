@@ -136,7 +136,7 @@ Schick der Gruppe einfach den Link, z. B. per WhatsApp:
 
 ---
 
-## Morgen-Erinnerung um 8 Uhr (Web-Push), einmalig einrichten
+## Erinnerung um 8 und 18 Uhr (Web-Push), einmalig einrichten
 
 Die Erinnerung braucht ein Schlüsselpaar und ein Geheimnis. Nichts davon gehört ins Repo.
 

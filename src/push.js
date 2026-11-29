@@ -48,7 +48,7 @@ export async function togglePush() {
     const j = sub.toJSON();
     const { error } = await sb.rpc("save_push", { e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth });
     if (error) throw error;
-    toast("Erinnerung an: jeden Morgen um 8 Uhr im Dezember");
+    toast("Erinnerung an: im Dezember um 8 und um 18 Uhr");
     return true;
   } catch (e) {
     console.error(e);
