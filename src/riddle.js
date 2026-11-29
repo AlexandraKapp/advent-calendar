@@ -4,7 +4,9 @@ import { $, esc, plural, setFeedback, friendlyError } from "./ui.js";
 import { isPersonal, showTask, targetsFor, emojiCount } from "./person.js";
 import { hasReactions, loadReactions, reactionBar } from "./reactions.js";
 
-export async function buildRiddle({ day, door, body, overview }) {
+export const TIMEOUT = "⏱"; // so steht „Zeit abgelaufen“ in der Datenbank
+
+export async function buildRiddle({ day, door, body, overview, deadline }) {
   const revealed = !!overview.is_revealed;
   // Ohne Lösung und ohne ✔/✘: „aufgabe“ = genau 3 Emojis, „frage“ = freier Text,
   // „meme“ = Bildunterschrift zu einem Foto (Foto im geschützten Speicher „tuerchen“)
@@ -28,12 +30,13 @@ export async function buildRiddle({ day, door, body, overview }) {
         '<p class="ask">' + esc(door.question || "Welcher Film?") + "</p>") +
     '<p class="solution" id="solution" hidden></p>' +
     (revealed ? '<p class="note-inline" id="overNote">Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen und reagieren.</p>' :
+      (deadline ? '<div class="countdown" id="countdown"><span class="cd-num" id="cdNum"></span><div class="bar"><span id="cdBar"></span></div></div>' : "") +
       '<form id="answerForm"><label for="answer" class="sr">Deine Antwort</label>' +
       (door.kind === "frage"
         ? '<textarea id="answer" maxlength="300" rows="3" placeholder="Deine Antwort"></textarea>'
         : '<input type="text" id="answer" maxlength="120" autocomplete="off" placeholder="' + (isEmojiTask ? "Deine 3 Emojis" : isMeme ? "Deine Caption" : isGuess ? "Deine Schätzung (Zahl)" : "Deine Antwort") + '"' + (isEmojiTask ? ' class="emoji-input"' : isGuess ? ' inputmode="decimal"' : "") + ">") +
       '<button class="btn" type="submit" id="sendBtn">Abschicken</button></form>' +
-      '<p class="note-inline" id="onceNote">Du hast einen Versuch. ' + (isTask ? "Danach siehst du die Antworten der anderen." : isGuess ? "Danach siehst du die richtige Zahl und die Schätzungen der anderen." : "Danach siehst du die Lösung und die Antworten der anderen.") + "</p>") +
+      '<p class="note-inline" id="onceNote">Du hast einen Versuch' + (deadline ? " und " + (door.countdown || 30) + " Sekunden" : "") + ". " + (isTask ? "Danach siehst du die Antworten der anderen." : isGuess ? "Danach siehst du die richtige Zahl und die Schätzungen der anderen." : "Danach siehst du die Lösung und die Antworten der anderen.") + "</p>") +
     '<p class="feedback" id="feedback" aria-live="polite"></p>' +
     '<div class="gallery-head"><h3>' + (isMeme ? "Captions" : isGuess ? "Schätzungen" : "Antworten") + '</h3><span id="gcount"></span></div>' +
     '<ul class="answers" id="answers"><li class="note">Lädt …</li></ul>';
@@ -108,6 +111,7 @@ export async function buildRiddle({ day, door, body, overview }) {
       justSent = false;
       if (isGuess && mine.off !== undefined && mine.off !== Infinity) setFeedback(fb, mine.off === 0 ? "Genau richtig." : "Abgeschickt. Du liegst " + fmt(mine.off) + " daneben.", "yes");
       else if (!isTask && !isGuess && mine.correct !== null && mine.correct !== undefined) setFeedback(fb, mine.correct ? "Richtig." : "Leider falsch.", mine.correct ? "yes" : "no");
+      else if (mine.answer === TIMEOUT) setFeedback(fb, "Zeit abgelaufen. Hier siehst du, was die anderen geschrieben haben.", "no");
       else setFeedback(fb, "Abgeschickt.", "yes");
     }
     rows.forEach(r => {
@@ -117,8 +121,10 @@ export async function buildRiddle({ day, door, body, overview }) {
       const who = document.createElement("b");
       who.textContent = (r.rank ? r.rank + ". " : "") +
         (r.is_me ? "Du" : r.name) + (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
-      const txt = document.createElement("span"); txt.textContent = r.answer;
-      if (isEmojiTask) txt.className = "emoji-answer";
+      const late = r.answer === TIMEOUT;
+      const txt = document.createElement("span"); txt.textContent = late ? "⏱ Zeit abgelaufen" : r.answer;
+      if (late) txt.classList.add("late");
+      if (isEmojiTask && !late) txt.className = "emoji-answer";
       li.append(who, txt);
       if (r.rank && r.off !== Infinity) {
         const d = document.createElement("small");
@@ -132,7 +138,7 @@ export async function buildRiddle({ day, door, body, overview }) {
         m.setAttribute("aria-label", r.correct ? "richtig" : "falsch");
         li.append(m);
       }
-      if (hasReactions(door.kind)) { li.classList.add("has-react"); li.append(reactionBar(day, r.user_id, null, reactMap)); }
+      if (hasReactions(door.kind) && !late) { li.classList.add("has-react"); li.append(reactionBar(day, r.user_id, null, reactMap)); }
       if (state.isAdmin) { li.classList.add("has-adm"); li.append(adminControls(r)); }
       list.append(li);
     });
@@ -167,18 +173,24 @@ export async function buildRiddle({ day, door, body, overview }) {
   }
 
   if (input) {
-    $("#answerForm", body).addEventListener("submit", async e => {
-      e.preventDefault();
-      const val = input.value.trim().slice(0, door.kind === "frage" ? 300 : 120);
-      if (!val) { setFeedback(fb, "Tipp erst eine Antwort ein.", "no"); return; }
-      if (isGuess && toNumber(val) === null) { setFeedback(fb, "Bitte nur eine Zahl eintippen, zum Beispiel 7 oder 3,5.", "no"); return; }
+    // Prüft die Eingabe; liefert eine Fehlermeldung oder null
+    const problem = val => {
+      if (!val) return "Tipp erst eine Antwort ein.";
+      if (isGuess && toNumber(val) === null) return "Bitte nur eine Zahl eintippen, zum Beispiel 7 oder 3,5.";
       if (isEmojiTask) {
         const n = emojiCount(val);
-        if (n !== 3) { setFeedback(fb, n === -1 ? "Bitte nur Emojis, kein Text." : "Genau 3 Emojis, bitte (du hast " + n + ").", "no"); return; }
+        if (n !== 3) return n === -1 ? "Bitte nur Emojis, kein Text." : "Genau 3 Emojis, bitte (du hast " + n + ").";
       }
+      return null;
+    };
+    let sending = false, timer = null;
+    async function send(val) {
+      if (sending) return;
+      sending = true;
       const btn = $("#sendBtn", body); btn.disabled = true;
       const { error } = await sb.from("answers").insert({ day, user_id: state.userId, answer: val });
-      btn.disabled = false;
+      btn.disabled = false; sending = false;
+      if (!error) stopCountdown();
       if (error) {
         setFeedback(fb, /duplicate|unique/i.test(error.message || "") ? "Du hast hier schon geantwortet." : friendlyError(error), "no");
         if (/duplicate|unique/i.test(error.message || "")) load();
@@ -186,7 +198,36 @@ export async function buildRiddle({ day, door, body, overview }) {
       }
       justSent = true;
       load();
+    }
+    $("#answerForm", body).addEventListener("submit", e => {
+      e.preventDefault();
+      const val = input.value.trim().slice(0, door.kind === "frage" ? 300 : 120);
+      const p = problem(val);
+      if (p) { setFeedback(fb, p, "no"); return; }
+      send(val);
     });
+
+    // Countdown: Balken läuft ab; bei 0 wird abgeschickt, was gültig dasteht, sonst „Zeit abgelaufen“
+    function stopCountdown() { if (timer) clearInterval(timer); timer = null; const c = $("#countdown", body); if (c) c.hidden = true; }
+    if (deadline) {
+      const total = (door.countdown || 30) * 1000;
+      const num = $("#cdNum", body), bar = $("#cdBar", body), box = $("#countdown", body);
+      const tick = () => {
+        if (!body.isConnected || $("#answerForm", body).hidden) { stopCountdown(); return; }
+        const left = Math.max(0, deadline - performance.now());
+        num.textContent = Math.ceil(left / 1000);
+        bar.style.width = (left / total) * 100 + "%";
+        box.classList.toggle("hot", left <= 5000);
+        if (left <= 0 && !sending) {
+          stopCountdown();
+          const val = input.value.trim().slice(0, door.kind === "frage" ? 300 : 120);
+          input.disabled = true;
+          send(problem(val) ? TIMEOUT : val);
+        }
+      };
+      tick();
+      timer = setInterval(tick, 100);
+    }
     if (!state.isAdmin || !state.preview) input.focus();
   }
 

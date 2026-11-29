@@ -2,7 +2,7 @@ import "./style.css";
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { renderLogin, renderName } from "./auth.js";
-import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast } from "./ui.js";
+import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, friendlyError } from "./ui.js";
 import { buildRiddle } from "./riddle.js";
 import { buildChallenge } from "./challenge.js";
 import { buildRecap } from "./recap.js";
@@ -234,6 +234,16 @@ async function openDoor(day) {
   sb.rpc("mark_seen", { d: day });
   const body = openDialog({ title: day + ". Dezember", chip: KIND_LABEL[o.kind] || "", color,
     onClose: async () => { await sb.rpc("mark_seen", { d: day }); refreshGrid(); } });
+  // Countdown-Türchen: erst Startknopf, dann gibt der Server die Frage heraus und die Zeit läuft.
+  // In der Admin-Vorschau (Tag noch nicht da) läuft kein Countdown, damit der eigene Versuch nicht verbraucht wird.
+  let deadline = null;
+  if (o.countdown && o.is_open && !o.is_revealed && !o.done) {
+    if (!o.started && !(await startScreen(body, o.countdown))) return;
+    const { data: left, error: e0 } = await sb.rpc("start_door", { d: day });
+    if (e0) { body.innerHTML = '<p class="locked-msg">' + esc(friendlyError(e0)) + "</p>"; return; }
+    o.started = true;
+    deadline = performance.now() + Number(left) * 1000;
+  }
   // Der Server liefert das Türchen nur, wenn es offen ist (oder du Admin bist).
   const { data: door, error } = await sb.from("doors").select("*").eq("day", day).maybeSingle();
   if (error || !door) {
@@ -242,12 +252,26 @@ async function openDoor(day) {
   }
   const chip = $(".chip", $("#card"));
   if (chip && door.category) chip.textContent = door.category;
-  const ctx = { day, door, body, overview: o };
+  const ctx = { day, door, body, overview: o, deadline };
   if (door.kind === "rueckblick") buildRecap(ctx);
   else if (door.kind === "spiel") buildGame(ctx);
   else if (door.kind === "raten") buildGuess(ctx);
   else if (door.kind === "foto" || door.kind === "zeichnen" || door.kind === "frei") buildChallenge(ctx);
   else buildRiddle(ctx);
+}
+
+// Startbildschirm vor einer Frage mit Countdown. Liefert true, wenn gestartet wurde.
+function startScreen(body, secs) {
+  return new Promise(resolve => {
+    body.innerHTML =
+      '<div class="start-gate"><p class="question">Für diese Frage hast du <b>' + secs + " Sekunden</b>.</p>" +
+      '<p class="note-inline">Die Zeit läuft ab dem Start, auch wenn du das Fenster schließt. Du hast einen Versuch.</p>' +
+      '<button class="btn" type="button" id="goBtn">Los geht\'s</button></div>';
+    $("#goBtn", body).addEventListener("click", () => resolve(true), { once: true });
+    // Fenster ohne Start geschlossen → nichts tun
+    const obs = new MutationObserver(() => { if (!body.isConnected) { obs.disconnect(); resolve(false); } });
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 // Wenn der Tag wechselt, während die App offen ist: Raster neu laden

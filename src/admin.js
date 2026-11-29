@@ -50,8 +50,11 @@ export async function renderAdmin(app) {
   app.append(root);
 }
 
+// Arten, bei denen ein Countdown möglich ist (bei Haiku einfach leer lassen)
+const COUNTDOWN_KINDS = ["emoji", "wort", "schaetzen", "aufgabe", "frage", "meme"];
+
 function doorEditor(day, d, s) {
-  d = d || { day, kind: "emoji", category: "", emoji: "", question: "", short: "", seconds: null };
+  d = d || { day, kind: "emoji", category: "", emoji: "", question: "", short: "", seconds: null, countdown: 30 };
   s = s || { solution: "", accepted: [] };
   const det = document.createElement("details");
   const summary = () =>
@@ -70,6 +73,7 @@ function doorEditor(day, d, s) {
       '<p class="small" style="text-align:left">Tipp: Schreib <b>{person}</b> in die Aufgabe, z. B. „Stelle {person} auf einem Foto nach.“ Dann bekommt jede Person beim Öffnen jemand anderen aus der Gruppe zugelost.</p></div>' +
     '<div class="stack" data-only="challenge"><label class="lbl">Kurztitel fürs Rückblick-Video</label><input type="text" name="short" value="' + esc(d.short) + '"></div>' +
     '<div class="stack" data-only="zeichnen"><label class="lbl">Sekunden (Zeichnen / Spiel)</label><input type="number" name="seconds" min="3" max="600" value="' + (d.seconds ?? 30) + '"></div>' +
+    '<div class="stack" data-only="countdown"><label class="lbl">Countdown in Sekunden (leer = ohne)</label><input type="number" name="countdown" min="5" max="600" value="' + (d.countdown ?? "") + '"></div>' +
     '<div class="stack" data-only="riddle"><label class="lbl" data-for="solution">Lösung (wird nach der eigenen Antwort angezeigt)</label><input type="text" name="solution" value="' + esc(s.solution) + '"></div>' +
     '<div class="stack" data-only="riddle"><label class="lbl" data-for="accepted">Gilt als richtig (mit Komma getrennt)</label><input type="text" name="accepted" value="' + esc((s.accepted || []).join(", ")) + '">' +
       '<p class="small" data-for="acchint" style="text-align:left">Groß/klein, Leerzeichen und Umlaute sind egal. Begriffe ab 4 Buchstaben dürfen irgendwo in der Antwort stehen („schirm“ passt zu „ein Regenschirm“), kürzere müssen genau passen.</p></div>' +
@@ -95,7 +99,7 @@ function doorEditor(day, d, s) {
     f.querySelector('[data-for="acchint"]').hidden = kind === "schaetzen";
     f.querySelectorAll("[data-only]").forEach(el => {
       const only = el.dataset.only;
-      el.hidden = !(only === "riddle" ? isRiddle : only === "challenge" ? (kind === "foto" || kind === "zeichnen" || kind === "frei") : only === "zeichnen" ? (kind === "zeichnen" || kind === "spiel") : kind === only);
+      el.hidden = !(only === "riddle" ? isRiddle : only === "challenge" ? (kind === "foto" || kind === "zeichnen" || kind === "frei") : only === "zeichnen" ? (kind === "zeichnen" || kind === "spiel") : only === "countdown" ? COUNTDOWN_KINDS.includes(kind) : kind === only);
     });
     f.querySelector('[data-for="question"]').textContent =
       kind === "wort" ? "Rätselfrage" : kind === "aufgabe" ? "Aufgabe (Antwort: genau 3 Emojis, keine Lösung)" : kind === "frage" ? "Frage (freie Antwort, keine Lösung)" : kind === "schaetzen" ? "Schätzfrage (Antwort ist eine Zahl)" : kind === "meme" ? "Text über dem Foto (das Foto steht unter dem Speichern-Knopf)" : kind === "spiel" ? "Spielanleitung (leer = Standardtext)" : kind === "raten" ? "Text oben (die Fotos stehen unter dem Speichern-Knopf)" : kind === "emoji" ? "Frage (leer = „Welcher Film?“)" : kind === "rueckblick" ? "Text (wird nicht angezeigt)" : "Aufgabe";
@@ -114,6 +118,7 @@ function doorEditor(day, d, s) {
       question: f.question.value.trim(),
       short: f.short.value.trim(),
       seconds: kind === "zeichnen" || kind === "spiel" ? Math.min(600, Math.max(3, parseInt(f.seconds.value, 10) || 30)) : null,
+      countdown: COUNTDOWN_KINDS.includes(kind) && f.countdown.value.trim() ? Math.min(600, Math.max(5, parseInt(f.countdown.value, 10) || 30)) : null,
     };
     const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
     let { error } = await sb.from("doors").upsert(row);

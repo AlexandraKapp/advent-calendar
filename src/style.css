@@ -412,3 +412,13 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .meme { position: relative; margin: 0; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--ink); box-shadow: 4px 4px 0 var(--grape); }
 .meme img { display: block; width: 100%; height: auto; image-rendering: auto; }
 
+
+/* Countdown bei Fragen */
+.start-gate { display: grid; gap: 14px; justify-items: start; }
+.countdown { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; }
+.countdown .cd-num { min-width: 2.2ch; text-align: right; font-family: var(--pixel); font-size: 1.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.countdown .bar { flex: 1; }
+.countdown .bar span { width: 100%; background: var(--teal); transition: width .1s linear; }
+.countdown.hot .cd-num { color: var(--no); }
+.countdown.hot .bar span { background: var(--no); }
+.answers li span.late { color: #8a7f6c; font-style: italic; }
