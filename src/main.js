@@ -238,7 +238,7 @@ async function openDoor(day) {
   // In der Admin-Vorschau (Tag noch nicht da) läuft kein Countdown, damit der eigene Versuch nicht verbraucht wird.
   let deadline = null;
   if (o.countdown && o.is_open && !o.is_revealed && !o.done) {
-    if (!o.started && !(await startScreen(body, o.countdown))) return;
+    if (!o.started && !(await startScreen(body, o.countdown, o.kind === "schaetzen"))) return;
     const { data: left, error: e0 } = await sb.rpc("start_door", { d: day });
     if (e0) { body.innerHTML = '<p class="locked-msg">' + esc(friendlyError(e0)) + "</p>"; return; }
     o.started = true;
@@ -261,10 +261,11 @@ async function openDoor(day) {
 }
 
 // Startbildschirm vor einer Frage mit Countdown. Liefert true, wenn gestartet wurde.
-function startScreen(body, secs) {
+function startScreen(body, secs, guess) {
   return new Promise(resolve => {
     body.innerHTML =
       '<div class="start-gate"><p class="question">Für diese Frage hast du <b>' + secs + " Sekunden</b>.</p>" +
+      (guess ? '<p class="no-google">Es ist eine Schätzfrage: bitte nicht online nachschauen!</p>' : "") +
       '<p class="note-inline">Die Zeit läuft ab dem Start, auch wenn du das Fenster schließt. Du hast einen Versuch.</p>' +
       '<button class="btn" type="button" id="goBtn">Los geht\'s</button></div>';
     $("#goBtn", body).addEventListener("click", () => resolve(true), { once: true });

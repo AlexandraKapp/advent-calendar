@@ -25,7 +25,7 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
       : isTask
       ? '<div class="emoji small">' + esc(door.emoji) + '</div><p class="question" id="task"></p>'
       : door.kind === "wort" || isGuess
-      ? (isGuess ? '<div class="emoji small">' + esc(door.emoji) + "</div>" : "") + '<p class="question">' + esc(door.question) + "</p>"
+      ? (isGuess ? '<div class="emoji small">' + esc(door.emoji) + "</div>" : "") + '<p class="question">' + esc(door.question) + "</p>" + (isGuess ? '<p class="no-google">Bitte nicht online nachschauen, einfach schätzen!</p>' : "")
       : '<div class="emoji" aria-label="Emoji-Rätsel">' + esc(door.emoji) + "</div>" +
         '<p class="ask">' + esc(door.question || "Welcher Film?") + "</p>") +
     '<p class="solution" id="solution" hidden></p>' +
@@ -105,7 +105,7 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
       const off = r => { const n = toNumber(r.answer); return n === null ? Infinity : Math.round(Math.abs(n - target) * 1e6) / 1e6; };
       rows.sort((a, b) => off(a) - off(b));
       let rank = 0, last = null;
-      rows.forEach((r, i) => { const o = off(r); if (o !== last) { rank = i + 1; last = o; } r.rank = rank; r.off = o; });
+      rows.forEach((r, i) => { const o = off(r); if (o !== last) { rank = i + 1; last = o; } r.rank = o === Infinity ? 0 : rank; r.off = o; });
     } else rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0));
     if (justSent && mine) {
       justSent = false;
