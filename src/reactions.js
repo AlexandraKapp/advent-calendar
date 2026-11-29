@@ -34,7 +34,7 @@ export function fillName(el, prefix, name, target) {
   if (target) el.append(" → " + target);
 }
 
-export const hasReactions = kind => ["aufgabe", "frage", "meme", "foto", "zeichnen", "frei"].includes(kind);
+export const hasReactions = kind => ["frage", "meme", "foto", "zeichnen", "frei"].includes(kind);
 
 // Ist das ein Emoji (und kein Text)? Gleiche Regel wie in der Datenbank.
 export const isEmoji = e => !!e && e.length <= 16 && !/[\p{L}\p{N}\s<>"'&]/u.test(e) && /\p{Extended_Pictographic}/u.test(e);

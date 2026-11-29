@@ -426,3 +426,18 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .anon-note { font-size: .9rem; opacity: .8; }
 .gallery .anon-note, #gallery > .anon-note { grid-column: 1 / -1; }
 .name-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; cursor: help; }
+
+/* Emoji-Quiz */
+.quiz { display: grid; gap: 14px; }
+.quiz-count { margin: 0; font-family: var(--pixel); font-size: 1.3rem; }
+.quiz-emojis { font-size: 3rem; }
+.quiz-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.quiz-opt { justify-content: center; background: var(--paper); color: var(--ink); }
+.quiz-opt.right { background: var(--ok); color: #fff; }
+.quiz-opt.wrong { background: var(--no); color: #fff; }
+.quiz-opt:disabled { opacity: 1; }
+.quiz-opt:disabled:not(.right):not(.wrong) { opacity: .45; }
+.quiz-sum { margin: 0; font-weight: 800; font-size: 1.15rem; }
+.answers.board small { font-weight: 400; opacity: .7; }
+#qall li span.emoji-answer, #mine li span.emoji-answer { flex: 0 0 auto; white-space: nowrap; }
+#qall li small { margin-left: auto; white-space: nowrap; }

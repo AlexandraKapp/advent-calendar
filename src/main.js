@@ -8,6 +8,7 @@ import { buildChallenge } from "./challenge.js";
 import { buildRecap } from "./recap.js";
 import { buildGame } from "./game.js";
 import { buildGuess } from "./guess.js";
+import { buildQuiz } from "./quiz.js";
 import { renderAdmin } from "./admin.js";
 import { registerSW, pushOn, togglePush } from "./push.js";
 import { bottleSVG, popCork, wasPopped, rememberPopped } from "./bottle.js";
@@ -122,7 +123,7 @@ function showHelp() {
     "<p>" + INTRO + "</p>" +
     "<h3>So gibt es Punkte</h3><ul>" +
     "<li>Rätsel richtig: <b>2</b></li>" +
-    "<li>Spiele: Rangplatz 1–3 bekommt <b>3 / 2 / 1</b></li>" +
+    "<li>Spiele, Schätzfragen und Emoji-Quiz: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
@@ -237,7 +238,7 @@ async function openDoor(day) {
   // Countdown-Türchen: erst Startknopf, dann gibt der Server die Frage heraus und die Zeit läuft.
   // In der Admin-Vorschau (Tag noch nicht da) läuft kein Countdown, damit der eigene Versuch nicht verbraucht wird.
   let deadline = null;
-  if (o.countdown && o.is_open && !o.is_revealed && !o.done) {
+  if (o.countdown && o.is_open && !o.is_revealed && !o.done && !o.quiz_open) {
     if (!o.started && !(await startScreen(body, o.countdown, o.kind === "schaetzen"))) return;
     const { data: left, error: e0 } = await sb.rpc("start_door", { d: day });
     if (e0) { body.innerHTML = '<p class="locked-msg">' + esc(friendlyError(e0)) + "</p>"; return; }
@@ -256,6 +257,7 @@ async function openDoor(day) {
   if (door.kind === "rueckblick") buildRecap(ctx);
   else if (door.kind === "spiel") buildGame(ctx);
   else if (door.kind === "raten") buildGuess(ctx);
+  else if (door.kind === "aufgabe" && o.quiz) buildQuiz(ctx);
   else if (door.kind === "foto" || door.kind === "zeichnen" || door.kind === "frei") buildChallenge(ctx);
   else buildRiddle(ctx);
 }

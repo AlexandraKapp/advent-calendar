@@ -122,7 +122,7 @@ export function buildGuess({ day, door, body, overview }) {
   async function loadBoard() {
     const { data, error } = await sb.rpc("get_answers", { d: day });
     if (error || !alive) return;
-    const rows = (data || []).map(r => ({ ...r, pts: parseInt(r.answer, 10) || 0 })).sort((a, b) => b.pts - a.pts);
+    const rows = (data || []).map(r => ({ ...r, pts: parseInt(r.answer, 10) || 0 })).sort((a, b) => b.pts - a.pts || String(a.updated_at || "").localeCompare(String(b.updated_at || "")));
     const board = $("#board", body);
     $("#gcount", body).textContent = plural(rows.length, "Person", "Personen");
     board.innerHTML = "";

@@ -6,7 +6,7 @@ import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE,
 
 export const TIMEOUT = "⏱"; // so steht „Zeit abgelaufen“ in der Datenbank
 
-export async function buildRiddle({ day, door, body, overview, deadline }) {
+export async function buildRiddle({ day, door, body, overview, deadline, quiz }) {
   const revealed = !!overview.is_revealed;
   // Ohne Lösung und ohne ✔/✘: „aufgabe“ = genau 3 Emojis, „frage“ = freier Text,
   // „meme“ = Bildunterschrift zu einem Foto (Foto im geschützten Speicher „tuerchen“)
@@ -88,6 +88,15 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
     // Schon geantwortet: kein zweiter Versuch
     if (mine && $("#answerForm", body)) { $("#answerForm", body).hidden = true; $("#onceNote", body).hidden = true; }
     if (mine && $("#overNote", body)) $("#overNote", body).hidden = true;
+    // Emoji-Quiz: Antworten der anderen erst ab 18 Uhr im Quiz
+    if (quiz && !revealed) {
+      gcount.textContent = "";
+      list.innerHTML = '<li class="note">' + (mine
+        ? "Deine Emojis sind gespeichert. Um 18 Uhr startet das Quiz: Dann errätst du, wen die anderen beschrieben haben."
+        : "Abgabe bis 18 Uhr. Danach startet das Quiz: Du errätst, wen die anderen beschrieben haben.") + "</li>";
+      if (justSent && mine) { justSent = false; setFeedback(fb, mine.answer === TIMEOUT ? "Zeit abgelaufen. Raten kannst du ab 18 Uhr trotzdem." : "Abgeschickt.", mine.answer === TIMEOUT ? "no" : "yes"); }
+      return;
+    }
     const canSeeAll = mine || revealed || state.isAdmin;
     const count = canSeeAll ? rows.length : totalCount;
     gcount.textContent = count ? plural(count, "Antwort", "Antworten") : "";
@@ -104,9 +113,9 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
     // Eigene Antwort zuerst; bei der Schätzfrage nach der Auflösung: wer am nächsten dran ist
     if (isGuess && target !== null) {
       const off = r => { const n = toNumber(r.answer); return n === null ? Infinity : Math.round(Math.abs(n - target) * 1e6) / 1e6; };
-      rows.sort((a, b) => off(a) - off(b));
-      let rank = 0, last = null;
-      rows.forEach((r, i) => { const o = off(r); if (o !== last) { rank = i + 1; last = o; } r.rank = o === Infinity ? 0 : rank; r.off = o; });
+      // Gleichstand: wer zuerst abgegeben hat, liegt vorn
+      rows.sort((a, b) => off(a) - off(b) || String(a.updated_at || "").localeCompare(String(b.updated_at || "")));
+      rows.forEach((r, i) => { const o = off(r); r.rank = o === Infinity ? 0 : i + 1; r.off = o; });
     } else if (anon) rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
     else rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0));
     if (anon) { const n = document.createElement("li"); n.className = "note anon-note"; n.textContent = ANON_NOTE; list.append(n); }

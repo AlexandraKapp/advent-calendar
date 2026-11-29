@@ -197,7 +197,7 @@ export function buildGame({ day, door, body, overview }) {
       return;
     }
     gcount.textContent = rows.length ? plural(rows.length, "Person", "Personen") : "";
-    rows.sort((a, b) => b.pts - a.pts);
+    rows.sort((a, b) => b.pts - a.pts || String(a.updated_at || "").localeCompare(String(b.updated_at || ""))); // Gleichstand: wer den Wert zuerst hatte
     rows.forEach((r, i) => {
       const li = document.createElement("li");
       const medal = (i + 1) + ".";

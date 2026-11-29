@@ -34,6 +34,10 @@ Deno.serve(async req => {
   };
   const fertig = { title: "Türchen " + day + ": Die Antworten sind da", body: "Schau dir an, was die anderen geantwortet haben." };
   const offen = { title: "Türchen " + day + " wartet noch auf dich", body: "Mach bis Mitternacht mit und schau, was die anderen geantwortet haben." };
+  // Emoji-Quiz-Tag: abends startet das Quiz, für alle dieselbe Nachricht
+  const { data: tuer } = await sb.from("doors").select("kind, question").eq("day", day).maybeSingle();
+  const istQuiz = tuer?.kind === "aufgabe" && (tuer.question || "").includes("{person}");
+  const quiz = { title: "Türchen " + day + ": Das Emoji-Quiz läuft", body: "Errate, wen die anderen mit ihren Emojis beschrieben haben." };
   // Abends: Wer heute schon mitgemacht hat (Antwort oder Beitrag)?
   const dabei = new Set<string>();
   if (abend) {
@@ -44,7 +48,7 @@ Deno.serve(async req => {
     [...(a.data ?? []), ...(p.data ?? [])].forEach(r => dabei.add(r.user_id));
   }
   const payloadFor = (uid: string) => JSON.stringify({
-    ...(abend ? (dabei.has(uid) ? fertig : offen) : morgen),
+    ...(abend ? (istQuiz ? quiz : dabei.has(uid) ? fertig : offen) : morgen),
     url: "/",
     tag: "tuer-" + day + (abend ? "-abend" : ""),
   });
