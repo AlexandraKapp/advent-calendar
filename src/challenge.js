@@ -1,6 +1,6 @@
 import { sb, BUCKET } from "./supabase.js";
 import { state } from "./state.js";
-import { loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, ANON_NAME } from "./reactions.js";
+import { loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, fillName } from "./reactions.js";
 import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
 import { shrinkImage, exportCanvas } from "./images.js";
 import { isPersonal, showTask, targetsFor } from "./person.js";
@@ -156,8 +156,7 @@ export function buildChallenge({ day, door, body, overview }) {
       const im = document.createElement("img");
       im.src = urlFor[r.path] || ""; im.alt = "Beitrag von " + (anon || !r.profiles ? "jemandem" : r.profiles.name); im.loading = "lazy";
       const cap = document.createElement("figcaption");
-      cap.textContent = (r.user_id === state.userId ? "Du" : anon ? ANON_NAME : (r.profiles ? r.profiles.name : "Jemand")) +
-        (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
+      fillName(cap, "", r.user_id === state.userId ? "Du" : anon ? null : (r.profiles ? r.profiles.name : "Jemand"), targetOf[r.user_id]);
       fig.append(im, cap, reactionBar(day, r.user_id, r.id, reactMap));
       if (state.isAdmin) { // nur die Admin darf löschen (ein Versuch pro Türchen)
         const del = document.createElement("button");

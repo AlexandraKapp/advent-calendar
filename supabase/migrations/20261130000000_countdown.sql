@@ -1,4 +1,4 @@
--- Countdown: Bei Fragen hat man ab dem Start 30 Sekunden zum Antworten.
+-- Countdown: Bei Fragen hat man ab dem Start 30 Sekunden zum Antworten (bei „3 Emojis“ 60).
 -- Ohne Countdown: Haiku, Spiele (eigene Regeln), Foto-Challenges, Gruppen-Tattoo („frei“),
 -- Zeichnen (hat schon „30 Sekunden ab dem ersten Strich“ über doors.seconds).
 --
@@ -10,7 +10,8 @@
 
 alter table public.doors add column if not exists countdown int check (countdown between 5 and 600);
 
-update public.doors set countdown = 30
+-- „3 Emojis“ (aufgabe) bekommt 60 Sekunden, alles andere 30
+update public.doors set countdown = case when kind = 'aufgabe' then 60 else 30 end
 where countdown is null
   and (kind in ('emoji', 'wort', 'schaetzen', 'aufgabe', 'meme')
        or (kind = 'frage' and question not ilike '%haiku%'));

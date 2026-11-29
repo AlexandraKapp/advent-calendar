@@ -425,3 +425,4 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .no-google { margin: 0; font-weight: 700; font-size: .95rem; }
 .anon-note { font-size: .9rem; opacity: .8; }
 .gallery .anon-note, #gallery > .anon-note { grid-column: 1 / -1; }
+.name-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; cursor: help; }

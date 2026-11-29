@@ -2,7 +2,7 @@ import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { $, esc, plural, setFeedback, friendlyError } from "./ui.js";
 import { isPersonal, showTask, targetsFor, emojiCount } from "./person.js";
-import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, ANON_NAME } from "./reactions.js";
+import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, fillName } from "./reactions.js";
 
 export const TIMEOUT = "⏱"; // so steht „Zeit abgelaufen“ in der Datenbank
 
@@ -122,8 +122,7 @@ export async function buildRiddle({ day, door, body, overview, deadline }) {
       const marked = !isTask && !isGuess && r.correct !== null && r.correct !== undefined;
       if (marked) li.className = r.correct ? "right" : "wrong";
       const who = document.createElement("b");
-      who.textContent = (r.rank ? r.rank + ". " : "") +
-        (r.is_me ? "Du" : anon ? ANON_NAME : r.name) + (targetOf[r.user_id] ? " → " + targetOf[r.user_id] : "");
+      fillName(who, r.rank ? r.rank + ". " : "", r.is_me ? "Du" : anon ? null : r.name, targetOf[r.user_id]);
       const late = r.answer === TIMEOUT;
       const txt = document.createElement("span"); txt.textContent = late ? "⏱ Zeit abgelaufen" : r.answer;
       if (late) txt.classList.add("late");

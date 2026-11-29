@@ -19,7 +19,20 @@ export const isAnon = (kind, overview) => hasReactions(kind) && !(overview && ov
 // Feste, aber zufällig wirkende Reihenfolge (nicht nach Zeit, sonst verrät die Reihenfolge etwas)
 export const anonOrder = (day, id) => { let h = 2166136261 ^ day; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 export const ANON_NOTE = "Von wem was ist, siehst du ab morgen. So bleiben die Reaktionen fair.";
-export const ANON_NAME = "Anonym";
+// Verschwommener Platzhalter statt Name: zeigt, dass hier morgen ein Name steht (der echte Name steht nicht drin)
+export function hiddenName() {
+  const s = document.createElement("span");
+  s.className = "name-blur";
+  s.textContent = "Brunchie";
+  s.title = s.ariaLabel = "Name kommt morgen";
+  return s;
+}
+// Name in el schreiben: Präfix, Name (null = verschwommen), Ziel-Person
+export function fillName(el, prefix, name, target) {
+  el.textContent = prefix;
+  el.append(name === null ? hiddenName() : name);
+  if (target) el.append(" → " + target);
+}
 
 export const hasReactions = kind => ["aufgabe", "frage", "meme", "foto", "zeichnen", "frei"].includes(kind);
 
