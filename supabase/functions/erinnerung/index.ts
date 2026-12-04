@@ -33,13 +33,14 @@ Deno.serve(async req => {
     body: day === 24 ? "Das letzte Türchen wartet auf dich." : "Guten Morgen! Heute wartet Türchen " + day + " auf dich.",
   };
   const fertig = { title: "Türchen " + day + ": Die Antworten sind da", body: "Schau dir an, was die anderen geantwortet haben." };
-  const offen = { title: "Türchen " + day + " wartet noch auf dich", body: "Mach bis Mitternacht mit und schau, was die anderen geantwortet haben." };
+  const offen = { title: "Türchen " + day + ": Vergiss nicht zu antworten", body: "Du hast noch bis Mitternacht Zeit." };
   // Emoji-Quiz-Tag: abends startet das Quiz, für alle dieselbe Nachricht
   const { data: tuer } = await sb.from("doors").select("kind, question").eq("day", day).maybeSingle();
   const istQuiz = tuer?.kind === "aufgabe" && (tuer.question || "").includes("{person}");
   const istMontag = tuer?.kind === "montag";
   const istReaktion = ["frage", "meme", "foto", "zeichnen", "frei"].includes(tuer?.kind);
-  const reaktion = { title: "Türchen " + day + ": Die Antworten sind da", body: "Jetzt sehen alle sie. Vergib bis Mitternacht deine Emojis, sonst gibt es einen Minuspunkt." };
+  if (istReaktion) fertig.body = "Schau dir die Antworten der anderen an und vergib bis Mitternacht deine Emojis (sonst −1).";
+  if (["spiel", "takt", "raten", "filme"].includes(tuer?.kind)) offen.title = "Türchen " + day + ": Vergiss nicht mitzuspielen";
   const montag = { title: "Türchen " + day + ": Montagsmaler", body: "Jetzt raten: Was haben die anderen gezeichnet?" };
   const quiz = { title: "Türchen " + day + ": Das Emoji-Quiz läuft", body: "Errate, wen die anderen mit ihren Emojis beschrieben haben." };
   // Abends: Wer heute schon mitgemacht hat (Antwort oder Beitrag)?
@@ -52,7 +53,7 @@ Deno.serve(async req => {
     [...(a.data ?? []), ...(p.data ?? [])].forEach(r => dabei.add(r.user_id));
   }
   const payloadFor = (uid: string) => JSON.stringify({
-    ...(abend ? (istMontag ? montag : istQuiz ? quiz : istReaktion ? reaktion : dabei.has(uid) ? fertig : offen) : morgen),
+    ...(abend ? (istMontag ? montag : istQuiz ? quiz : dabei.has(uid) ? fertig : offen) : morgen),
     url: "/",
     tag: "tuer-" + day + (abend ? "-abend" : ""),
   });

@@ -44,7 +44,6 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
     '<ul class="answers" id="answers"><li class="note">Lädt …</li></ul>';
 
   const fb = $("#feedback", body);
-  if (hasReactions(door.kind) && $("#onceNote", body)) $("#onceNote", body).textContent += ' Abgabe bis 18 Uhr, danach sehen alle die Antworten.';
   const list = $("#answers", body);
   const gcount = $("#gcount", body);
   const input = $("#answer", body);

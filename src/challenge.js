@@ -37,7 +37,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
         '<button type="button" data-pick="draw">Zeichnen</button></div>' : "") +
       (isDraw ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
       '<button class="btn" id="postBtn" type="button"' + (door.kind === "foto" ? " hidden" : "") + ">Posten</button>" +
-      '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet. Posten bis 18 Uhr.</p>' +
+      '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet.</p>' +
     "</div>" +
     '<p class="feedback" id="feedback" aria-live="polite"></p>' +
     '<div class="gallery-head"><h3>Galerie</h3><span id="gcount"></span></div>' +

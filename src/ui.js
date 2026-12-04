@@ -91,3 +91,20 @@ export function friendlyError(err) {
 
 // 300 → „5 Minuten“, 30 → „30 Sekunden“
 export const fmtDur = s => s >= 60 && s % 60 === 0 ? (s / 60) + (s === 60 ? " Minute" : " Minuten") : s + " Sekunden";
+
+// Kurzer Hinweis pro Türchen-Art: wie es Punkte gibt und ob Tempo zählt
+export function pointsNote(kind) {
+  const react = "Mitmachen: 1 Punkt. Jedes Emoji der anderen auf deinen Beitrag: 1 weiterer (höchstens 3 pro Person). Mitgemacht, aber bis Mitternacht kein Emoji vergeben: −1. Tempo zählt nicht.";
+  const top3 = "Die besten drei bekommen 3, 2 und 1 Punkt.";
+  return {
+    emoji: "Richtige Antwort: 2 Punkte. Tempo zählt nicht.",
+    wort: "Richtige Antwort: 2 Punkte. Tempo zählt nicht.",
+    schaetzen: "Wer am nächsten an der richtigen Zahl liegt: " + top3 + " Tempo zählt nur bei gleichem Abstand: Dann liegt vorn, wer früher geantwortet hat.",
+    filme: "Jeder erkannte Film zählt. " + top3 + " Bei Gleichstand liegt die schnellere Person vorn.",
+    spiel: "Dein bester Durchgang zählt. " + top3 + " Bei Gleichstand liegt vorn, wer den Wert zuerst erreicht hat.",
+    raten: "Je früher du jemanden erkennst, desto mehr zählt es (4 bis 0 pro Foto), Tempo zählt also. " + top3,
+    aufgabe: "Ab 18 Uhr zählt jede richtig erratene Person und jedes Mal, wenn deine Emojis erraten werden. " + top3 + " Tempo zählt nur bei Gleichstand.",
+    montag: "Ab 18 Uhr zählt jede erkannte Zeichnung und jedes Mal, wenn deine erkannt wird. " + top3 + " Tempo zählt nur bei Gleichstand.",
+    frage: react, meme: react, foto: react, zeichnen: react, frei: react,
+  }[kind] || "";
+}
