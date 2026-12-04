@@ -18,6 +18,8 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
   const isGuess = door.kind === "schaetzen";
   let target = null;
   const personal = isPersonal(door.question);
+  // Emoji-Türchen: Abgabe bis 18 Uhr, danach sehen alle die Antworten und können reagieren
+  const closedNow = !!overview.abgabe_zu && !revealed;
 
   body.innerHTML =
     (isMeme
@@ -29,7 +31,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
       : '<div class="emoji" aria-label="Emoji-Rätsel">' + esc(door.emoji) + "</div>" +
         '<p class="ask">' + esc(door.question || "Welcher Film?") + "</p>") +
     '<p class="solution" id="solution" hidden></p>' +
-    (revealed ? '<p class="note-inline" id="overNote">Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen und reagieren.</p>' :
+    (revealed || closedNow ? '<p class="note-inline" id="overNote">' + (revealed ? 'Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen und reagieren.' : 'Abgeben ging bis 18 Uhr. Jetzt sehen alle die Antworten und können bis Mitternacht Emojis vergeben.') + '</p>' :
       (deadline ? '<div class="countdown" id="countdown"><span class="cd-num" id="cdNum"></span><div class="bar"><span id="cdBar"></span></div></div>' : "") +
       '<form id="answerForm"><label for="answer" class="sr">Deine Antwort</label>' +
       (door.kind === "frage"
@@ -42,6 +44,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
     '<ul class="answers" id="answers"><li class="note">Lädt …</li></ul>';
 
   const fb = $("#feedback", body);
+  if (hasReactions(door.kind) && $("#onceNote", body)) $("#onceNote", body).textContent += ' Abgabe bis 18 Uhr, danach sehen alle die Antworten.';
   const list = $("#answers", body);
   const gcount = $("#gcount", body);
   const input = $("#answer", body);
@@ -97,7 +100,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
       if (justSent && mine) { justSent = false; setFeedback(fb, mine.answer === TIMEOUT ? "Zeit abgelaufen. Raten kannst du ab 18 Uhr trotzdem." : "Abgeschickt.", mine.answer === TIMEOUT ? "no" : "yes"); }
       return;
     }
-    const canSeeAll = mine || revealed || state.isAdmin;
+    const canSeeAll = mine || revealed || state.isAdmin || closedNow;
     const count = canSeeAll ? rows.length : totalCount;
     gcount.textContent = count ? plural(count, "Antwort", "Antworten") : "";
     list.innerHTML = "";

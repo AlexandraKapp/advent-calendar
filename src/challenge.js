@@ -37,7 +37,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
         '<button type="button" data-pick="draw">Zeichnen</button></div>' : "") +
       (isDraw ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
       '<button class="btn" id="postBtn" type="button"' + (door.kind === "foto" ? " hidden" : "") + ">Posten</button>" +
-      '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet.</p>' +
+      '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet. Posten bis 18 Uhr.</p>' +
     "</div>" +
     '<p class="feedback" id="feedback" aria-live="polite"></p>' +
     '<div class="gallery-head"><h3>Galerie</h3><span id="gcount"></span></div>' +
@@ -61,6 +61,9 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   if (over) {
     maker.hidden = true;
     maker.insertAdjacentHTML("afterend", '<p class="note-inline">Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen und reagieren.</p>');
+  } else if (overview.abgabe_zu) {
+    maker.hidden = true;
+    maker.insertAdjacentHTML("afterend", '<p class="note-inline">Posten ging bis 18 Uhr. Jetzt sehen alle die Beiträge und können bis Mitternacht Emojis vergeben.</p>');
   }
   const postBtn = $("#postBtn", body);
   let pending = null; // Blob, der hochgeladen wird (Foto)
@@ -165,7 +168,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     const targetOf = personal ? await targetsFor(day) : {};
     if (error) { gal.innerHTML = '<p class="note">Die Galerie lässt sich gerade nicht laden.</p>'; return; }
     const mine = rows.find(r => r.user_id === state.userId);
-    maker.hidden = !!mine || over; // eigener Beitrag da oder Tag vorbei: Werkzeuge ausblenden
+    maker.hidden = !!mine || over || !!overview.abgabe_zu; // eigener Beitrag da, Abgabe vorbei oder Tag vorbei: Werkzeuge ausblenden
     if (montag && !overview.is_revealed) {
       gcount.textContent = "";
       gal.innerHTML = '<p class="note">' + (mine
@@ -173,7 +176,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
         : "Abgabe bis 18 Uhr. Danach rät die Gruppe, was auf den Zeichnungen zu sehen ist.") + "</p>";
       return;
     }
-    if (!mine && !timeUp && !state.isAdmin && !overview.is_revealed && !(state.overview[24] && state.overview[24].is_open)) {
+    if (!mine && !timeUp && !state.isAdmin && !overview.is_revealed && !overview.abgabe_zu && !(state.overview[24] && state.overview[24].is_open)) {
       const n = overview.count || 0;
       gcount.textContent = n ? plural(n, "Beitrag", "Beiträge") : "";
       gal.innerHTML = '<p class="note locked-gal">' + (n

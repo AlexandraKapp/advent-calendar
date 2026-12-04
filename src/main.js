@@ -128,7 +128,7 @@ function showHelp() {
     "<li>Spiele, Schätzfragen, Film-Quiz, Emoji-Quiz und Montagsmaler: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
-    "<li>An einem Reaktions-Tag (Fragen, Caption, Fotos, Zeichnen, Tattoo) bis Mitternacht kein einziges Emoji vergeben: <b>−1</b></li>" +
+    "<li>An einem Reaktions-Tag (Fragen, Caption, Fotos, Zeichnen, Tattoo) bis Mitternacht kein einziges Emoji vergeben: <b>−1</b>. An diesen Tagen gibst du bis 18 Uhr ab, ab 18 Uhr sehen alle die Beiträge und können reagieren.</li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
     "<h3>Erinnerung um 8 und 18 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du morgens eine Nachricht, wenn ein neues Türchen offen ist, und abends um 18 Uhr eine, damit du siehst, was die anderen geantwortet haben. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";
 }
@@ -241,7 +241,7 @@ async function openDoor(day) {
   // Countdown-Türchen: erst Startknopf, dann gibt der Server die Frage heraus und die Zeit läuft.
   // In der Admin-Vorschau (Tag noch nicht da) läuft kein Countdown, damit der eigene Versuch nicht verbraucht wird.
   let deadline = null;
-  if (o.countdown && o.is_open && !o.is_revealed && !o.done && !o.quiz_open) {
+  if (o.countdown && o.is_open && !o.is_revealed && !o.done && !o.quiz_open && !o.abgabe_zu) {
     if (!o.started && !(await startScreen(body, o.countdown, o.kind === "schaetzen"))) return;
     const { data: left, error: e0 } = await sb.rpc("start_door", { d: day });
     if (e0) { body.innerHTML = '<p class="locked-msg">' + esc(friendlyError(e0)) + "</p>"; return; }
