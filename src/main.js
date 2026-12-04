@@ -128,6 +128,7 @@ function showHelp() {
     "<li>Spiele, Schätzfragen, Film-Quiz, Emoji-Quiz und Montagsmaler: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
     "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
+    "<li>An einem Reaktions-Tag (Fragen, Caption, Fotos, Zeichnen, Tattoo) bis Mitternacht kein einziges Emoji vergeben: <b>−1</b></li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
     "<h3>Erinnerung um 8 und 18 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du morgens eine Nachricht, wenn ein neues Türchen offen ist, und abends um 18 Uhr eine, damit du siehst, was die anderen geantwortet haben. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";
 }
@@ -170,15 +171,15 @@ async function paintScore() {
   if (!list) return;
   const { data, error } = await sb.rpc("scoreboard");
   if (error) { list.innerHTML = '<li class="note">Die Wertung lässt sich gerade nicht laden.</li>'; return; }
-  const rows = (data || []).filter(r => r.punkte > 0 || r.is_me);
-  if (!rows.some(r => r.punkte > 0)) { list.innerHTML = '<li class="note">Noch keine Punkte. Ab dem 1. Dezember geht es los!</li>'; return; }
+  const rows = (data || []).filter(r => r.punkte !== 0 || r.is_me); // auch Minuspunkte zeigen
+  if (!rows.some(r => r.punkte !== 0)) { list.innerHTML = '<li class="note">Noch keine Punkte. Ab dem 1. Dezember geht es los!</li>'; return; }
   list.innerHTML = "";
   let rank = 0, last = null;
   rows.forEach((r, i) => {
     if (r.punkte !== last) { rank = i + 1; last = r.punkte; }
     const li = document.createElement("li");
     li.innerHTML = '<b class="rank">' + (r.punkte === 0 ? "–" : rank + ".") + "</b><span>" + esc(r.is_me ? "Du" : r.name) + "</span><i>" + r.punkte + "</i>";
-    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen;
+    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen + (r.abzug ? " · Kein Emoji vergeben −" + r.abzug : "");
     if (r.is_me) li.classList.add("me");
     list.append(li);
   });
