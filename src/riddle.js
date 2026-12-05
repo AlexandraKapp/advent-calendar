@@ -51,6 +51,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
   const anon = isAnon(door.kind, overview);
   let targetOf = {};
   let reactMap = {};
+  let dp = null; // Punkte pro Person an diesem Tag (ab Mitternacht)
   if (isTask) showTask($("#task", body), day, door.question || (isMeme ? "Caption this!" : ""));
 
   // Meme: Foto einmal oben anzeigen; die Captions stehen als Text in der Liste darunter
@@ -82,7 +83,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
     if (personal) targetOf = await targetsFor(day);
     if (hasReactions(door.kind)) reactMap = await loadReactions(day);
     // Ab Mitternacht: Punkte pro Person an diesem Tag
-    const dp = revealed ? await dayPoints(day) : null;
+    dp = revealed ? await dayPoints(day) : null;
     if (error) { list.innerHTML = '<li class="note">Die Antworten lassen sich gerade nicht laden.</li>'; return; }
     paint(data || []);
   }
