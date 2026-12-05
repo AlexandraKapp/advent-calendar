@@ -30,14 +30,15 @@ export async function buildFilme({ day, door, body, overview }) {
   // Admin-Vorschau vor dem Tag: durchspielen ohne Speichern (der Server prüft trotzdem die Antworten)
   const preview = !overview.is_open;
   let pItems = null, pIdx = 0, pRight = 0;
+  // vor dem ersten finish() anlegen (sonst Fehler, wenn man schon fertig ist)
+  let timer = null;
+  const stop = () => { if (timer) clearInterval(timer); timer = null; };
   if (!preview && (overview.is_revealed || overview.done)) return finish();
 
   body.innerHTML =
     '<div class="emoji small">' + esc(door.emoji) + '</div><p class="question">' + esc(door.question || T.ask) + "</p>" +
     '<div id="filmBox" class="quiz"></div>';
   const box = $("#filmBox", body);
-  let timer = null;
-  const stop = () => { if (timer) clearInterval(timer); timer = null; };
 
   // Schon angefangen? Dann direkt weiter, sonst erst Startknopf
   if (overview.started_film) next();
