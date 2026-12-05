@@ -1,5 +1,5 @@
 import { sb } from "./supabase.js";
-import { $, esc, plural, friendlyError } from "./ui.js";
+import { $, esc, plural, friendlyError, ptsHtml } from "./ui.js";
 import { buildRiddle } from "./riddle.js";
 import { targetsFor } from "./person.js";
 import { hiddenName } from "./reactions.js";
@@ -125,7 +125,7 @@ async function results({ day, door, body }) {
     if (r.is_me) li.className = "me";
     const p = r.platz <= 3 ? 4 - r.platz : 0;
     li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + esc(r.is_me ? "Du" : r.name) +
-      ' <small>(' + r.richtig + " + " + r.erraten + ")</small></span><i>" + (p ? T.pts(p) : "") + "</i>";
+      ' <small>(' + r.richtig + " + " + r.erraten + ")</small></span><i>" + (p ? ptsHtml(p) : "") + "</i>";
     ol.append(li);
   });
   const erraten = {};

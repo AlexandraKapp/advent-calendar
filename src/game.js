@@ -1,6 +1,6 @@
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
-import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsHtml } from "./ui.js";
 import { playPop } from "./bottle.js";
 
 // Mini-Spiel: Weihnachtskugeln mit Sektkorken abschießen.
@@ -196,12 +196,13 @@ export function buildGame({ day, door, body, overview }) {
         : "Noch hat niemand gespielt.") + "</li>";
       return;
     }
+    const dp = revealed ? await dayPoints(day) : null;
     gcount.textContent = rows.length ? plural(rows.length, "Person", "Personen") : "";
     rows.sort((a, b) => b.pts - a.pts || String(a.updated_at || "").localeCompare(String(b.updated_at || ""))); // Gleichstand: wer den Wert zuerst hatte
     rows.forEach((r, i) => {
       const li = document.createElement("li");
       const medal = (i + 1) + ".";
-      li.innerHTML = '<b class="rank">' + medal + "</b><span>" + esc(r.is_me ? "Du" : r.name) + "</span><i>" + r.pts + "</i>";
+      li.innerHTML = '<b class="rank">' + medal + "</b><span>" + esc(r.is_me ? "Du" : r.name) + (dp ? " " + ptsHtml(dp[r.user_id] || 0) : "") + "</span><i>" + r.pts + "</i>";
       if (r.is_me) li.classList.add("me");
       if (state.isAdmin) {
         const del = document.createElement("button");

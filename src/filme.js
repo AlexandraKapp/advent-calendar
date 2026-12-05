@@ -1,5 +1,5 @@
 import { sb } from "./supabase.js";
-import { $, esc, friendlyError } from "./ui.js";
+import { $, esc, friendlyError, ptsHtml } from "./ui.js";
 
 // Film-Quiz: mehrere Emoji-Filme nacheinander, pro Film 20 Sekunden, ein Versuch.
 // Filme und Lösungen kommen nur vom Server (film_next / film_answer), nie aus dem Code.
@@ -140,7 +140,7 @@ export async function buildFilme({ day, door, body, overview }) {
       if (r.is_me) li.className = "me";
       const p = r.platz <= 3 && r.richtig > 0 ? 4 - r.platz : 0;
       li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + esc(r.is_me ? T.you : r.name) + " <small>" + r.richtig + "/" + items.length +
-        (r.fertig ? "" : " " + T.running) + "</small></span><i>" + (p ? T.pts(p) : "") + "</i>";
+        (r.fertig ? "" : " " + T.running) + "</small></span><i>" + (p ? ptsHtml(p) : "") + "</i>";
       ol.append(li);
     });
   }

@@ -443,3 +443,9 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 #qall li small { margin-left: auto; white-space: nowrap; }
 .montag-img { width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: contain; border: 3px solid var(--ink); border-radius: 8px; background: #fffaf0; justify-self: center; }
 .points-note { margin: 0; padding: 10px 18px 0; font-size: .82rem; line-height: 1.4; color: #6b5f4f; }
+
+/* Punkte pro Tag: kleines Schild „+2“ */
+.tp { display: inline-block; margin-left: .35em; padding: 1px 6px; border-radius: 999px; font: 700 .72rem/1.4 system-ui, sans-serif;
+  vertical-align: middle; white-space: nowrap; background: rgba(0, 170, 90, .14); color: #0a7a44; }
+.tp.zero { background: rgba(128, 128, 128, .15); color: inherit; opacity: .7; }
+.tp.neg { background: rgba(220, 50, 50, .14); color: #c0392b; }

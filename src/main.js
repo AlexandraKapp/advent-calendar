@@ -143,7 +143,7 @@ async function renderCalendar() {
       '<button class="linkbtn" type="button" id="helpBtn">So funktioniert\'s</button>' +
       '<span class="pill preview" id="previewPill" hidden>Vorschau: alles offen</span></div>' +
       '<div class="grid" id="grid"></div>' +
-      '<section class="score" id="score"><div class="gallery-head"><h2>Gesamtwertung</h2></div>' +
+      '<section class="score" id="score"><div class="gallery-head"><h2>Gesamtwertung</h2></div><p class="note-inline">Wird jede Nacht um Mitternacht aktualisiert.</p>' +
       '<ol class="answers board" id="scoreList"><li class="note">Lädt …</li></ol>' +
       '<button class="linkbtn" type="button" id="pointsBtn" style="justify-self:start">So gibt es Punkte</button></section></div>';
     $("#helpBtn").addEventListener("click", showHelp);

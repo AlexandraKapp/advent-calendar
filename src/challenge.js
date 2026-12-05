@@ -1,7 +1,7 @@
 import { sb, BUCKET } from "./supabase.js";
 import { state } from "./state.js";
 import { loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, fillName } from "./reactions.js";
-import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsTag } from "./ui.js";
 import { shrinkImage, exportCanvas } from "./images.js";
 import { isPersonal, showTask, targetsFor } from "./person.js";
 
@@ -193,6 +193,9 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     (signed || []).forEach(s => { if (s.signedUrl) urlFor[s.path] = s.signedUrl; });
 
     gal.innerHTML = "";
+    // Ab Mitternacht: nach Punkten sortiert, mit Punkten pro Person
+    const dp = overview.is_revealed ? await dayPoints(day) : null;
+    if (dp) rows.sort((a, b) => (dp[b.user_id] || 0) - (dp[a.user_id] || 0));
     const anon = isAnon(door.kind, overview);
     if (anon) {
       rows.sort((a, b) => (b.user_id === state.userId ? 1 : 0) - (a.user_id === state.userId ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
@@ -204,6 +207,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
       im.src = urlFor[r.path] || ""; im.alt = "Beitrag von " + (anon || !r.profiles ? "jemandem" : r.profiles.name); im.loading = "lazy";
       const cap = document.createElement("figcaption");
       fillName(cap, "", r.user_id === state.userId ? "Du" : anon ? null : (r.profiles ? r.profiles.name : "Jemand"), targetOf[r.user_id]);
+      if (dp) cap.append(" ", ptsTag(dp[r.user_id] || 0));
       fig.append(im, cap, reactionBar(day, r.user_id, r.id, reactMap));
       if (state.isAdmin) { // nur die Admin darf löschen (ein Versuch pro Türchen)
         const del = document.createElement("button");

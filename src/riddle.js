@@ -1,6 +1,6 @@
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
-import { $, esc, plural, setFeedback, friendlyError, fmtDur } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, fmtDur, dayPoints, ptsTag } from "./ui.js";
 import { isPersonal, showTask, targetsFor, emojiCount } from "./person.js";
 import { hasReactions, loadReactions, reactionBar, isAnon, anonOrder, ANON_NOTE, fillName } from "./reactions.js";
 
@@ -31,7 +31,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
       : '<div class="emoji" aria-label="Emoji-Rätsel">' + esc(door.emoji) + "</div>" +
         '<p class="ask">' + esc(door.question || "Welcher Film?") + "</p>") +
     '<p class="solution" id="solution" hidden></p>' +
-    (revealed || closedNow ? '<p class="note-inline" id="overNote">' + (revealed ? 'Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen und reagieren.' : 'Abgeben ging bis 18 Uhr. Jetzt sehen alle die Antworten und können bis Mitternacht Emojis vergeben.') + '</p>' :
+    (revealed || closedNow ? '<p class="note-inline" id="overNote">' + (revealed ? 'Dieser Tag ist vorbei. Mitmachen geht nicht mehr, aber du kannst dir alles ansehen. Die Emojis stehen seit Mitternacht fest.' : 'Abgeben ging bis 18 Uhr. Jetzt sehen alle die Antworten und können bis Mitternacht Emojis vergeben.') + '</p>' :
       (deadline ? '<div class="countdown" id="countdown"><span class="cd-num" id="cdNum"></span><div class="bar"><span id="cdBar"></span></div></div>' : "") +
       '<form id="answerForm"><label for="answer" class="sr">Deine Antwort</label>' +
       (door.kind === "frage"
@@ -81,6 +81,8 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
     if (!error && (revealed || (data || []).some(r => r.is_me))) await loadSolution();
     if (personal) targetOf = await targetsFor(day);
     if (hasReactions(door.kind)) reactMap = await loadReactions(day);
+    // Ab Mitternacht: Punkte pro Person an diesem Tag
+    const dp = revealed ? await dayPoints(day) : null;
     if (error) { list.innerHTML = '<li class="note">Die Antworten lassen sich gerade nicht laden.</li>'; return; }
     paint(data || []);
   }
@@ -118,7 +120,8 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
       // Gleichstand: wer zuerst abgegeben hat, liegt vorn
       rows.sort((a, b) => off(a) - off(b) || String(a.updated_at || "").localeCompare(String(b.updated_at || "")));
       rows.forEach((r, i) => { const o = off(r); r.rank = o === Infinity ? 0 : i + 1; r.off = o; });
-    } else if (anon) rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
+    } else if (dp && hasReactions(door.kind)) rows.sort((a, b) => (dp[b.user_id] || 0) - (dp[a.user_id] || 0) || String(a.name).localeCompare(String(b.name)));
+    else if (anon) rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0) || anonOrder(day, a.user_id) - anonOrder(day, b.user_id));
     else rows.sort((a, b) => (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0));
     if (anon) { const n = document.createElement("li"); n.className = "note anon-note"; n.textContent = ANON_NOTE; list.append(n); }
     if (justSent && mine) {
@@ -138,6 +141,7 @@ export async function buildRiddle({ day, door, body, overview, deadline, quiz })
       const txt = document.createElement("span"); txt.textContent = late ? "⏱ Zeit abgelaufen" : r.answer;
       if (late) txt.classList.add("late");
       if (isEmojiTask && !late) txt.className = "emoji-answer";
+      if (dp) who.append(" ", ptsTag(dp[r.user_id] || 0));
       li.append(who, txt);
       if (r.rank && r.off !== Infinity) {
         const d = document.createElement("small");

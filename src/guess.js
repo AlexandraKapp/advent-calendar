@@ -1,6 +1,6 @@
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
-import { $, esc, plural, setFeedback, friendlyError, onCleanup } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsHtml } from "./ui.js";
 
 // „Wer ist das?“: Fotos werden alle 3 Sekunden schärfer. Der Server bestimmt die Schärfe und prüft die Antwort.
 export function buildGuess({ day, door, body, overview }) {
@@ -123,12 +123,13 @@ export function buildGuess({ day, door, body, overview }) {
     const { data, error } = await sb.rpc("get_answers", { d: day });
     if (error || !alive) return;
     const rows = (data || []).map(r => ({ ...r, pts: parseInt(r.answer, 10) || 0 })).sort((a, b) => b.pts - a.pts || String(a.updated_at || "").localeCompare(String(b.updated_at || "")));
+    const dp = overview && overview.is_revealed ? await dayPoints(day) : null;
     const board = $("#board", body);
     $("#gcount", body).textContent = plural(rows.length, "Person", "Personen");
     board.innerHTML = "";
     rows.forEach((r, i) => {
       const li = document.createElement("li");
-      li.innerHTML = '<b class="rank">' + ((i + 1) + ".") + "</b><span>" + esc(r.is_me ? "Du" : r.name) + "</span><i>" + r.pts + "</i>";
+      li.innerHTML = '<b class="rank">' + ((i + 1) + ".") + "</b><span>" + esc(r.is_me ? "Du" : r.name) + (dp ? " " + ptsHtml(dp[r.user_id] || 0) : "") + "</span><i>" + r.pts + "</i>";
       if (r.is_me) li.classList.add("me");
       board.append(li);
     });

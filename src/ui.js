@@ -108,3 +108,15 @@ export function pointsNote(kind) {
     frage: react, meme: react, foto: react, zeichnen: react, frei: react,
   }[kind] || "";
 }
+
+// Punkte pro Person an einem vorbeigegangenen Tag (Server rechnet, vorher leer): user_id → Punkte
+export async function dayPoints(day) {
+  const { sb } = await import("./supabase.js");
+  const { data } = await sb.rpc("tag_punkte", { d: day });
+  const m = {};
+  (data || []).forEach(r => (m[r.user_id] = r.p));
+  return m;
+}
+// Kleines Punkte-Schild: +2, 0, −1
+export const ptsHtml = n => '<small class="tp' + (n > 0 ? "" : n < 0 ? " neg" : " zero") + '" title="Punkte an diesem Tag">' + (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + "</small>";
+export function ptsTag(n) { const t = document.createElement("template"); t.innerHTML = ptsHtml(n); return t.content.firstChild; }

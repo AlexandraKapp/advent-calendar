@@ -1,5 +1,5 @@
 import { sb, BUCKET } from "./supabase.js";
-import { $, esc, friendlyError } from "./ui.js";
+import { $, esc, friendlyError, ptsHtml } from "./ui.js";
 import { buildChallenge } from "./challenge.js";
 import { hiddenName } from "./reactions.js";
 
@@ -133,7 +133,7 @@ async function results({ day, body }) {
     if (r.is_me) li.className = "me";
     const p = r.platz <= 3 ? 4 - r.platz : 0;
     li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + esc(r.is_me ? T.you : r.name) +
-      " <small>(" + r.richtig + " + " + r.erraten + ")</small></span><i>" + (p ? T.pts(p) : "") + "</i>";
+      " <small>(" + r.richtig + " + " + r.erraten + ")</small></span><i>" + (p ? ptsHtml(p) : "") + "</i>";
     ol.append(li);
   });
   const termOf = {}, foundOf = {};
