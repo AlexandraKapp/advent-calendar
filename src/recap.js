@@ -12,6 +12,7 @@ const T = {
   title: "Die Gesamtwertung 2026",
   intro: "Wer hat die meisten Punkte gesammelt? Von hinten nach vorne …",
   drum: p => "Und auf Platz " + p + " …",
+  drumTie: p => "Und ebenfalls auf Platz " + p + " …",
   podium: "Das Treppchen",
   honor: {
     1: "Brunch-Champion 2026!",
@@ -22,6 +23,8 @@ const T = {
   you: "Du",
   thanks: "Danke fürs Mitmachen, ihr Lieben!",
   toVideo: "Weiter zum Video 🎬",
+  sound: "🔊 Ton an!",
+  soundSmall: "🔊 Mit Ton ansehen",
   again: "Rangliste noch mal ansehen",
   none: "Noch keine Wertung.",
   save: "Video speichern",
@@ -42,8 +45,12 @@ function showRanking(ctx, rows) {
   const { body } = ctx;
   // Gleiche Punkte = gleicher Platz (1, 1, 3, …)
   rows.forEach(r => (r.platz = 1 + rows.filter(o => o.punkte > r.punkte).length));
-  const rest = rows.filter(r => r.platz > 3);
-  const podium = [1, 2, 3].map(p => rows.filter(r => r.platz === p)).filter(g => g.length);
+  // Treppchen: jede der ersten drei Personen bekommt eine eigene Säule (auch bei Gleichstand);
+  // wer danach noch denselben Platz wie die dritte Säule hat, steht mit dort drauf.
+  const slots = rows.slice(0, 3).map(r => [r]);
+  let k = 3;
+  while (slots.length === 3 && k < rows.length && rows[k].platz === slots[2][0].platz) slots[2].push(rows[k++]);
+  const rest = rows.slice(k);
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   body.innerHTML =
@@ -51,6 +58,7 @@ function showRanking(ctx, rows) {
     '<p class="question">' + T.title + "</p>" +
     '<p class="note-inline fin-intro" id="finIntro">' + T.intro + "</p>" +
     '<button class="btn fin-video" type="button" id="finVideo" hidden>' + T.toVideo + "</button>" +
+    '<p class="fin-sound" id="finSound" hidden>' + T.soundSmall + "</p>" +
     '<div class="fin-podium" id="finPodium"></div>' +
     '<p class="fin-drum" id="finDrum" aria-live="polite"></p>' +
     '<ol class="answers board fin-list" id="finList"></ol>' +
@@ -67,20 +75,21 @@ function showRanking(ctx, rows) {
     return li;
   }).reverse(); // Reihenfolge des Einblendens: vom letzten Platz bis Platz 4
 
-  // Treppchen: 2 links, 1 in der Mitte, 3 rechts
-  const steps = {};
-  [2, 1, 3].forEach(p => {
-    const g = podium.find(x => x[0].platz === p);
+  // Säulen: 2. Person links, 1. in der Mitte, 3. rechts. Höhe, Medaille und Zahl nach dem echten Platz.
+  const steps = [];
+  [1, 0, 2].forEach(i => {
+    const g = slots[i];
     if (!g) return;
+    const p = g[0].platz;
     const col = document.createElement("div");
-    col.className = "fin-step p" + p + (g.some(r => r.is_me) ? " me" : "");
+    col.className = "fin-step p" + p + " c" + (i + 1) + (g.some(r => r.is_me) ? " me" : "");
     col.innerHTML =
       '<div class="fin-who"><span class="fin-medal">' + (p === 1 ? "👑" : p === 2 ? "🥈" : "🥉") + "</span>" +
       g.map(r => "<b>" + name(r) + "</b>").join("") +
       "<small>" + T.pts(g[0].punkte) + "</small><em>" + T.honor[p] + "</em></div>" +
       '<div class="fin-block">' + p + "</div>";
     pod.append(col);
-    steps[p] = col;
+    steps[i] = col;
   });
 
   const timers = [];
@@ -94,10 +103,11 @@ function showRanking(ctx, rows) {
     timers.forEach(clearTimeout);
     items.forEach(li => { if (!li.isConnected) list.prepend(li); li.classList.add("in"); });
     list.scrollTop = 0;
-    Object.values(steps).forEach(s => s.classList.add("in"));
+    steps.forEach(s => s && s.classList.add("in"));
     drum.textContent = "";
     $("#finThanks", body).hidden = false;
     $("#finIntro", body).hidden = true;
+    $("#finSound", body).hidden = false;
     const v = $("#finVideo", body);
     v.hidden = false;
     v.focus({ preventScroll: true });
@@ -112,17 +122,20 @@ function showRanking(ctx, rows) {
   // Neuer Platz kommt oben in die Liste (gut sichtbar), die anderen rutschen nach unten
   items.forEach(li => { later(t, () => { list.prepend(li); list.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => li.classList.add("in"))); }); t += gap; });
   t += 600;
-  [3, 2, 1].forEach(p => {
-    if (!steps[p]) return;
-    later(t, () => { drum.textContent = T.drum(p); drum.classList.remove("pop"); void drum.offsetWidth; drum.classList.add("pop"); });
-    t += p === 1 ? 2200 : 1500;
+  // Treppchen von der dritten zur ersten Säule; bei Gleichstand „ebenfalls auf Platz …“
+  [2, 1, 0].forEach(i => {
+    if (!steps[i]) return;
+    const p = slots[i][0].platz, top = p === 1;
+    const same = slots[i + 1] && slots[i + 1][0].platz === p;
+    later(t, () => { drum.textContent = same ? T.drumTie(p) : T.drum(p); drum.classList.remove("pop"); void drum.offsetWidth; drum.classList.add("pop"); });
+    t += top ? 2200 : 1500;
     later(t, () => {
       drum.textContent = "";
-      steps[p].classList.add("in");
-      confetti($("#confetti", body), p === 1 ? 160 : 40);
-      sekt($("#confetti", body), p === 1 ? 7 : 3);
+      steps[i].classList.add("in");
+      confetti($("#confetti", body), top ? 160 : 40);
+      sekt($("#confetti", body), top ? 7 : 3);
     });
-    t += p === 1 ? 1800 : 1200;
+    t += top ? 1800 : 1200;
   });
   later(t, finish);
 }
@@ -180,6 +193,7 @@ function sekt(box, n) {
 async function showVideo(ctx, rows) {
   const { body } = ctx;
   body.innerHTML =
+    '<p class="sound-hint" aria-hidden="true">' + T.sound + "</p>" +
     '<div class="video-frame"><video id="recapVideo" controls playsinline preload="metadata"></video></div>' +
     '<a class="btn ghost" id="dlBtn" hidden>' + T.save + "</a>" +
     '<p class="feedback" id="feedback" aria-live="polite">' + T.load + "</p>" +

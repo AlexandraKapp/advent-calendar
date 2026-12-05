@@ -115,7 +115,7 @@ function show() {
 }
 
 // ---------- Erklärung: beim ersten Besuch oben, danach hinter „So funktioniert's“ ----------
-const INTRO = "Vom 1. bis 24. Dezember geht jeden Tag ein Türchen auf: mal ein Rätsel, mal ein Foto, eine Zeichnung oder etwas zum Schreiben. Pro Türchen hast du einen Versuch. Danach siehst du die Lösung und was die anderen gemacht haben. Mit einem Emoji kannst du auf ihre Antworten reagieren, jede Reaktion gibt ihnen einen Punkt für die Gesamtwertung.";
+const INTRO = "Vom 1. bis 24. Dezember geht jeden Tag ein Türchen auf: mal ein Rätsel, mal ein Foto, eine Zeichnung oder etwas zum Schreiben. Pro Türchen hast du einen Versuch. Danach siehst du die Lösung und was die anderen gemacht haben. Mit einem Emoji kannst du auf ihre Antworten reagieren: Die Beiträge mit den meisten Emojis bekommen Punkte für die Gesamtwertung.";
 const INTRO_KEY = "brunchies-intro-gesehen";
 function introSeen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch { return false; } }
 function showHelp() {
