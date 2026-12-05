@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { toast, friendlyError } from "./ui.js";
 
 // Reaktionen mit beliebigem Emoji unter Antworten und Beiträgen ohne richtig/falsch.
-// Jede Reaktion = 1 Punkt für die Person. Pro Person und Antwort höchstens 3 verschiedene Emojis.
+// Pro Person und Antwort nur ein Emoji (ein anderes ersetzt das alte). Höchstens 3 Emoji-Punkte pro Tag.
 const QUICK = ["😂", "❤️", "🔥", "👏", "😮", "🤯", "🥂", "🎄"];
 // Knopf zum Reagieren: graues Gesicht mit kleinem Plus
 const ADD_ICON =
@@ -11,7 +11,6 @@ const ADD_ICON =
   '<circle cx="8.2" cy="10.2" r="1.1" fill="currentColor"/><circle cx="13.8" cy="10.2" r="1.1" fill="currentColor"/>' +
   '<path d="M7.5 14c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
   '<circle cx="19" cy="5" r="4.2" fill="var(--react-add-bg, #fff)"/><path d="M19 2.6v4.8M16.6 5h4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const MAX_PER_ITEM = 3;
 
 // Bei allem, was nur über Reaktionen Punkte bringt: Namen erst ab dem nächsten Tag zeigen,
 // damit die Reaktionen nicht davon abhängen, wer etwas geschrieben hat.
@@ -57,13 +56,15 @@ export function reactionBar(day, author, post, map) {
   const bar = document.createElement("span");
   bar.className = "react";
   const own = author === state.userId;
+  // Ab Mitternacht stehen die Emojis fest
+  const frozen = !!(state.overview[day] && state.overview[day].is_revealed);
   const cur = (map[key(author, post)] ||= {});
 
   async function toggle(e) {
-    const mineCount = Object.values(cur).filter(x => x.mine).length;
-    if (!(cur[e] && cur[e].mine) && mineCount >= MAX_PER_ITEM) { toast("Höchstens " + MAX_PER_ITEM + " Reaktionen pro Antwort"); return; }
     const { data, error } = await sb.rpc("react", { d: day, a: author, p: post, e });
     if (error) { toast(friendlyError(error)); return; }
+    // Nur ein Emoji pro Person: ein neues ersetzt das bisherige
+    if (data) for (const [k, x] of Object.entries(cur)) if (k !== e && x.mine) { x.mine = false; x.n--; if (x.n <= 0) delete cur[k]; }
     const r = (cur[e] ||= { n: 0, mine: false });
     r.mine = !!data; r.n += r.mine ? 1 : -1;
     if (r.n <= 0) delete cur[e];
@@ -79,10 +80,11 @@ export function reactionBar(day, author, post, map) {
       b.classList.toggle("on", r.mine);
       b.setAttribute("aria-pressed", r.mine ? "true" : "false");
       if (own) { b.disabled = true; b.title = "Eigene Antwort"; }
+      else if (frozen) { b.disabled = true; b.title = "Seit Mitternacht fest"; }
       else b.addEventListener("click", () => toggle(e));
       bar.append(b);
     });
-    if (!own) {
+    if (!own && !frozen) {
       const add = document.createElement("button");
       add.type = "button"; add.className = "react-add"; add.innerHTML = ADD_ICON;
       add.setAttribute("aria-label", "Mit Emoji reagieren");

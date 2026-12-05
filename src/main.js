@@ -127,7 +127,7 @@ function showHelp() {
     "<li>Rätsel richtig: <b>2</b></li>" +
     "<li>Spiele, Schätzfragen, Film-Quiz, Emoji-Quiz und Montagsmaler: Platz 1–3 bekommt <b>3 / 2 / 1</b>. Bei Gleichstand liegt vorn, wer zuerst fertig war.</li>" +
     "<li>Bei einer Challenge mitgemacht: <b>1</b></li>" +
-    "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (höchstens 3 pro Person)</li>" +
+    "<li>Jede Emoji-Reaktion der anderen auf deine Antwort: <b>1</b> (jede Person kann nur ein Emoji geben, höchstens 3 Punkte pro Tag)</li>" +
     "<li>An einem Reaktions-Tag (Fragen, Caption, Fotos, Zeichnen, Tattoo) mitgemacht, aber bis Mitternacht kein einziges Emoji vergeben: <b>−1</b></li>" +
     "</ul><p>Die rote Zahl an einer Flasche zeigt, wie viel dort neu ist, seit du zuletzt reingeschaut hast.</p>" +
     "<h3>Erinnerung um 8 und 18 Uhr</h3><p>Mit „Erinnerung“ oben bekommst du morgens eine Nachricht, wenn ein neues Türchen offen ist, und abends um 18 Uhr eine, damit du siehst, was die anderen geantwortet haben. Auf dem iPhone geht das nur, wenn du den Kalender über „Teilen“ → „Zum Home-Bildschirm“ als App abgelegt hast. Dort einmal neu anmelden und dann einschalten.</p></div>";

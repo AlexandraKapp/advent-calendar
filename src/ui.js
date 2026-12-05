@@ -94,7 +94,7 @@ export const fmtDur = s => s >= 60 && s % 60 === 0 ? (s / 60) + (s === 60 ? " Mi
 
 // Kurzer Hinweis pro Türchen-Art: wie es Punkte gibt und ob Tempo zählt
 export function pointsNote(kind) {
-  const react = "Mitmachen: 1 Punkt. Jedes Emoji der anderen auf deinen Beitrag: 1 weiterer (höchstens 3 pro Person). Mitgemacht, aber bis Mitternacht kein Emoji vergeben: −1. Tempo zählt nicht.";
+  const react = "Mitmachen: 1 Punkt. Jede Person kann deinem Beitrag ein Emoji geben, jedes bringt dir 1 Punkt, höchstens 3 pro Tag. Mitgemacht, aber bis Mitternacht kein Emoji vergeben: −1. Tempo zählt nicht.";
   const top3 = "Die besten drei bekommen 3, 2 und 1 Punkt.";
   return {
     emoji: "Richtige Antwort: 2 Punkte. Tempo zählt nicht.",
