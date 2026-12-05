@@ -523,3 +523,5 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .fin-sound { flex: none; margin: -4px 0 0; text-align: center; font-size: .82rem; font-weight: 700; opacity: .85; }
 @keyframes sound-pulse { 50% { transform: scale(1.08) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .sound-hint { animation: none; } }
+.sound-hint { font-size: 1.6rem; padding: 2px 12px; }
+.fin-sound { font-size: 1.5rem; opacity: 1; }
