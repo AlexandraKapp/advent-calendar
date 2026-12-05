@@ -84,10 +84,10 @@ function doorEditor(day, d, s) {
   det.append(fotos);
   let fotosLoaded = null;
   const loadFotos = () => {
-    fotos.hidden = f.kind.value !== "raten" && f.kind.value !== "meme";
+    fotos.hidden = !["raten", "meme", "rueckblick"].includes(f.kind.value);
     if (!det.open || fotos.hidden || fotosLoaded === f.kind.value) return;
     fotosLoaded = f.kind.value;
-    (fotosLoaded === "raten" ? ratenAdmin : memeAdmin)(day, fotos);
+    (fotosLoaded === "raten" ? ratenAdmin : fotosLoaded === "rueckblick" ? videoAdmin : memeAdmin)(day, fotos);
   };
   det.addEventListener("toggle", loadFotos);
 
@@ -106,7 +106,7 @@ function doorEditor(day, d, s) {
   }
   f.kind.addEventListener("change", () => { updateVisibility(); loadFotos(); });
   updateVisibility();
-  fotos.hidden = f.kind.value !== "raten" && f.kind.value !== "meme";
+  fotos.hidden = !["raten", "meme", "rueckblick"].includes(f.kind.value);
 
   f.addEventListener("submit", async e => {
     e.preventDefault();
@@ -241,6 +241,36 @@ async function memeAdmin(day, box) {
     input.value = "";
     if (error) { msg.textContent = friendlyError(error); return; }
     toast("Foto für Türchen " + day + " ausgetauscht");
+    show();
+  });
+  show();
+}
+
+// Tür 24: das Video hochladen oder ersetzen (Speicher „videos“, Datei rueckblick-2026.mp4)
+const VIDEO_FILE = "rueckblick-2026.mp4";
+async function videoAdmin(day, box) {
+  box.innerHTML =
+    "<h3>Video</h3>" +
+    '<div class="meme-admin"><video controls playsinline preload="metadata" hidden style="width:100%;max-height:320px;background:#000"></video><p class="small" style="text-align:left">Lädt …</p></div>' +
+    '<label class="btn raten-file">Video hochladen oder ersetzen<input type="file" accept="video/mp4,.mp4" hidden></label>' +
+    '<p class="small" style="text-align:left">MP4, höchstens 50 MB. Ersetzt das bisherige Video sofort. Zu sehen ist es für alle erst ab dem 24.</p>';
+  const video = box.querySelector("video"), msg = box.querySelector(".meme-admin p"), input = box.querySelector("input");
+  async function show() {
+    const { data } = await sb.storage.from("videos").createSignedUrl(VIDEO_FILE, 600);
+    if (data) { video.src = data.signedUrl + "&t=" + Date.now(); video.hidden = false; msg.hidden = true; }
+    else { video.hidden = true; msg.hidden = false; msg.textContent = "Noch kein Video hochgeladen."; }
+  }
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    msg.hidden = false;
+    if (file.size > 50 * 1024 * 1024) { msg.textContent = "Das Video ist zu groß (höchstens 50 MB). Bitte kleiner exportieren, z. B. in 720p. (" + Math.round(file.size / 1e6) + " MB)"; return; }
+    if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) { msg.textContent = "Bitte ein MP4-Video (H.264). iPhone-Videos (.MOV) vorher als MP4 exportieren."; return; }
+    msg.textContent = "Lädt hoch … Bei 40 MB kann das eine Minute dauern. Fenster bitte offen lassen.";
+    const { error } = await sb.storage.from("videos").upload(VIDEO_FILE, file, { upsert: true, contentType: "video/mp4" });
+    if (error) { msg.textContent = friendlyError(error); return; }
+    toast("Video für Tür 24 hochgeladen");
     show();
   });
   show();
