@@ -104,7 +104,7 @@ export function pointsNote(kind, day) {
     schaetzen: "Wer am nächsten an der richtigen Zahl liegt: " + top3 + " Tempo zählt nur bei gleichem Abstand: Dann liegt vorn, wer früher geantwortet hat.",
     filme: "Jeder erkannte Film zählt. " + top3 + " Bei Gleichstand liegt die schnellere Person vorn.",
     spiel: "Dein bester Durchgang zählt. " + top3 + " Bei Gleichstand liegt vorn, wer den Wert zuerst erreicht hat.",
-    raten: "Je früher du jemanden erkennst, desto mehr zählt es (4 bis 0 pro Foto), Tempo zählt also. " + top3,
+    raten: "Je früher du jemanden erkennst, desto mehr zählt es (60 bis 0 Punkte pro Foto, jede Sekunde einer weniger), Tempo zählt also. " + top3,
     aufgabe: "Ab 18 Uhr zählt jede richtig erratene Person und jedes Mal, wenn deine Emojis erraten werden. " + top3 + " Tempo zählt nur bei Gleichstand.",
     montag: "Ab 18 Uhr zählt jede erkannte Zeichnung und jedes Mal, wenn deine erkannt wird. " + top3 + " Tempo zählt nur bei Gleichstand.",
     frage: react, meme: react, foto: react, zeichnen: react, frei: react,

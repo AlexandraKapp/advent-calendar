@@ -2,7 +2,7 @@ import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsHtml, keyboardFit } from "./ui.js";
 
-// „Wer ist das?“: Fotos werden alle 3 Sekunden schärfer. Der Server bestimmt die Schärfe und prüft die Antwort.
+// „Wer ist das?“: 1 Minute pro Foto, alle 5 Sekunden schärfer, Punkte sekundengenau (alte Fotos: 5 Stufen, alle 4 Sekunden). Der Server bestimmt die Schärfe und prüft die Antwort.
 export function buildGuess({ day, door, body, overview }) {
   body.innerHTML =
     '<div class="emoji small">' + esc(door.emoji || "🕵️") + "</div>" +
@@ -29,8 +29,8 @@ export function buildGuess({ day, door, body, overview }) {
     const next = [...Array(count).keys()].map(i => i + 1).find(n => !done.has(n));
     if (!next) return finished();
     stageEl.innerHTML =
-      '<div class="guess-intro"><p>' + count + " Fotos. Sie werden alle 4 Sekunden schärfer. Tipp den Namen ein, sobald du die Person erkennst. " +
-      "Je früher, desto mehr Punkte: <b>4</b> ganz am Anfang, <b>0</b> wenn das Bild schon scharf ist.</p><p><b>Ein Versuch pro Foto!</b></p>" +
+      '<div class="guess-intro"><p>' + count + " Fotos, je eine Minute. Alle 5 Sekunden wird das Foto schärfer. Tipp den Namen ein, sobald du die Person erkennst. " +
+      "Je früher, desto mehr Punkte: <b>60</b> sofort, jede Sekunde einer weniger, <b>0</b>, wenn das Bild nach einer Minute scharf ist.</p><p><b>Ein Versuch pro Foto!</b></p>" +
       '<button class="btn" id="goBtn" type="button">' + (done.size ? "Weiterspielen (Foto " + next + ")" : "Los!") + "</button></div>";
     $("#goBtn", body).addEventListener("click", () => round(next));
   }
@@ -41,6 +41,8 @@ export function buildGuess({ day, door, body, overview }) {
     if (!alive) return;
     if (error || !data || !data[0]) { setFeedback(fb, friendlyError(error || {}), "no"); return; }
     let { stufe, bild } = data[0];
+    const max = data[0].stufen || 5; // 13 Stufen = 1 Minute, Punkte nach Sekunden
+    const t0 = performance.now() - (Number(data[0].sek) || 0) * 1000;
     stageEl.innerHTML =
       '<div class="guess-head"><span>Foto ' + n + " / " + count + '</span><span id="pts"></span></div>' +
       '<div class="guess-img"><img id="gImg" alt="Verschwommenes Foto"></div>' +
@@ -52,22 +54,28 @@ export function buildGuess({ day, door, body, overview }) {
     unfit(); unfit = keyboardFit($(".guess-head", body));
     const show = (s, src) => {
       if (src) img.src = src;
-      img.className = "s" + s;
-      pts.textContent = s < 5 ? "Jetzt " + plural(5 - s, "Punkt", "Punkte") : "Jetzt 0 Punkte";
+      img.className = max === 5 ? "s" + s : "fein";
+      showPts();
     };
+    // Punkte: alter Modus nach Stufe, neuer Modus jede Sekunde einer weniger
+    function showPts() {
+      const p = max === 5 ? 5 - stufe : 60 - Math.floor((performance.now() - t0) / 1000);
+      pts.textContent = "Jetzt " + plural(Math.max(0, stufe >= max ? 0 : p), "Punkt", "Punkte");
+    }
     show(stufe, bild);
 
     clearInterval(poll);
     poll = setInterval(async () => {
-      if (stufe >= 5) { clearInterval(poll); return; }
+      if (stufe >= max) { clearInterval(poll); return; }
+      showPts();
       const { data: d2 } = await sb.rpc("raten_bild", { d: day, n, habe: stufe });
       if (!alive || !d2 || !d2[0]) return;
       if (d2[0].stufe !== stufe) {
         stufe = d2[0].stufe; show(stufe, d2[0].bild);
         // Scharf = keine Punkte mehr: Runde automatisch beenden, Lösung zeigen
-        if (stufe >= 5) tipp(n, "", $("#gForm", body));
+        if (stufe >= max) tipp(n, "", $("#gForm", body));
       }
-    }, 700);
+    }, 500);
 
     const form = $("#gForm", body);
     form.addEventListener("submit", e => {
@@ -77,7 +85,7 @@ export function buildGuess({ day, door, body, overview }) {
       tipp(n, t, form);
     });
     input.focus();
-    if (stufe >= 5) tipp(n, "", form); // schon scharf (z. B. nach langer Pause): gleich auflösen
+    if (stufe >= max) tipp(n, "", form); // schon scharf (z. B. nach langer Pause): gleich auflösen
   }
 
   async function tipp(n, name, form) {

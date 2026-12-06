@@ -147,6 +147,28 @@ async function ratenAdmin(day, box) {
     '<p class="small" style="text-align:left">Die Reihenfolge hier ist die Reihenfolge im Spiel. Weitere Schreibweisen mit Komma trennen. ' +
     "Neue Fotos am besten als JPG; das Foto wird für das Spiel automatisch verkleinert und unscharf gemacht.</p>";
   const reload = () => ratenAdmin(day, box);
+  // Ältere Fotos haben nur 5 Stufen (alle 4 Sekunden schärfer): auf 1 Minute umstellen
+  const alt = data.filter(r => r.stufen !== 13);
+  if (alt.length) {
+    const p = document.createElement("p");
+    p.className = "small"; p.style.textAlign = "left";
+    p.innerHTML = alt.length + (alt.length === 1 ? " Foto läuft" : " Fotos laufen") + " noch im alten Modus (alle 4 Sekunden schärfer, 4 bis 0 Punkte). " +
+      '<button class="btn small-btn" type="button">Auf 1 Minute umstellen</button>';
+    p.querySelector("button").addEventListener("click", async e => {
+      e.target.disabled = true;
+      for (const [i, r] of alt.entries()) {
+        e.target.textContent = "Foto " + (i + 1) + " von " + alt.length + " …";
+        try {
+          const st = await makeStages(await (await fetch(r.bild)).blob());
+          const { error } = await sb.rpc("raten_admin_save", { d: day, n: r.nr, sol: r.solution, acc: r.accepted || [], st });
+          if (error) throw error;
+        } catch (err) { toast("Foto " + r.nr + ": " + friendlyError(err)); reload(); return; }
+      }
+      toast("Alle Fotos laufen jetzt 1 Minute");
+      reload();
+    });
+    box.append(p);
+  }
   data.forEach(r => box.append(ratenCard(day, r, reload)));
   if (data.length < 20) box.append(ratenCard(day, null, reload));
 }
@@ -174,7 +196,7 @@ function ratenCard(day, r, reload) {
     try {
       stages = await makeStages(file);
       const thumb = card.querySelector(".raten-thumb");
-      thumb.innerHTML = '<img alt="">'; thumb.querySelector("img").src = stages[4];
+      thumb.innerHTML = '<img alt="">'; thumb.querySelector("img").src = stages[stages.length - 1];
       card.querySelector(".raten-chosen").textContent = "Neues Foto gewählt – jetzt " + (r ? "speichern" : "hinzufügen") + ".";
     } catch {
       stages = null;
@@ -202,18 +224,22 @@ function ratenCard(day, r, reload) {
   return card;
 }
 
-// 5 Stufen wie in tools/wer-ist-das.swift: winzige Bilder wirken groß gezogen unscharf
+// 13 Stufen (1 Minute, alle 5 Sekunden schärfer): winzige Bilder wirken groß gezogen verpixelt.
+// Pixelbreite (kurze Seite) pro 5 Sekunden: am Anfang schnell schärfer, dann langsam, in den letzten 15 Sekunden wieder deutlich.
+// Stufe 13 ist das scharfe Foto.
 async function makeStages(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const sizes = [14, 26, 50, 100, 900], quality = [0.7, 0.7, 0.75, 0.75, 0.8];
+  const sizes = [16, 20, 24, 29, 33, 37, 41, 45, 51, 60, 75, 100, 900];
   return sizes.map((px, i) => {
-    const k = Math.min(1, px / Math.max(bmp.width, bmp.height));
+    // Pixelstufen nach der kurzen Seite (das Foto wird im Spiel hochkant zugeschnitten), das scharfe nach der langen
+    const last = i === sizes.length - 1;
+    const k = Math.min(1, px / (last ? Math.max(bmp.width, bmp.height) : Math.min(bmp.width, bmp.height)));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
     const ctx = c.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", quality[i]);
+    return c.toDataURL("image/jpeg", last ? 0.8 : 0.75);
   });
 }
 
