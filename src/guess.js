@@ -1,6 +1,6 @@
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
-import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsHtml } from "./ui.js";
+import { $, esc, plural, setFeedback, friendlyError, onCleanup, dayPoints, ptsHtml, keyboardFit } from "./ui.js";
 
 // „Wer ist das?“: Fotos werden alle 3 Sekunden schärfer. Der Server bestimmt die Schärfe und prüft die Antwort.
 export function buildGuess({ day, door, body, overview }) {
@@ -14,7 +14,8 @@ export function buildGuess({ day, door, body, overview }) {
 
   const stageEl = $("#stage", body), fb = $("#feedback", body);
   let poll = null, alive = true, total = 0, count = 0;
-  onCleanup(() => { alive = false; clearInterval(poll); });
+  let unfit = () => {};
+  onCleanup(() => { alive = false; clearInterval(poll); unfit(); });
 
   async function init() {
     // Frühere Tage: nicht mehr spielen, aber Auflösung und Bestenliste ansehen
@@ -47,6 +48,8 @@ export function buildGuess({ day, door, body, overview }) {
       '<input type="text" id="gName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Wer ist das?">' +
       '<button class="btn" type="submit">Tippen</button></form>';
     const img = $("#gImg", body), pts = $("#pts", body), input = $("#gName", body);
+    // Handy: Foto + Eingabefeld passen zusammen über die Tastatur
+    unfit(); unfit = keyboardFit($(".guess-head", body));
     const show = (s, src) => {
       if (src) img.src = src;
       img.className = "s" + s;
@@ -108,6 +111,7 @@ export function buildGuess({ day, door, body, overview }) {
   }
 
   async function finished() {
+    unfit(); unfit = () => {};
     setFeedback(fb, "");
     stageEl.innerHTML = '<div class="guess-intro"><p>Fertig! Du hast</p><p class="big-score">' + plural(total, "Punkt", "Punkte") + "</p></div>";
     if (state.isAdmin) {

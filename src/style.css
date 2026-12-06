@@ -387,6 +387,8 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .guess-head { display: flex; justify-content: space-between; font-weight: 800; }
 .guess-head #pts { color: var(--magenta); }
 .guess-img { border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--ink); box-shadow: 4px 4px 0 var(--grape); aspect-ratio: 3 / 4; }
+/* Handy mit Tastatur: Foto so klein, dass Überschrift, Foto und Eingabefeld über die Tastatur passen */
+.guess-img { width: min(100%, calc((var(--vvh, 100svh) - 130px) * .75)); justify-self: center; }
 .guess-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter .4s; image-rendering: auto; }
 .guess-img img.s1 { filter: blur(4px); transform: scale(1.06); }
 .guess-img img.s2 { filter: blur(2.5px); transform: scale(1.03); }

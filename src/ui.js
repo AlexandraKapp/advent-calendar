@@ -122,3 +122,42 @@ export async function dayPoints(day) {
 // Kleines Punkte-Schild: +2, 0, −1
 export const ptsHtml = n => '<small class="tp' + (n > 0 ? "" : n < 0 ? " neg" : " zero") + '" title="Punkte an diesem Tag">' + (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + "</small>";
 export function ptsTag(n) { const t = document.createElement("template"); t.innerHTML = ptsHtml(n); return t.content.firstChild; }
+
+/**
+ * Handy-Tastatur: Das Popup passt sich dem sichtbaren Bereich über der Tastatur an
+ * (--vvh = sichtbare Höhe) und scrollt `anchor` nach oben, sobald die Tastatur auf- oder zugeht.
+ * Gibt eine Aufräumfunktion zurück.
+ */
+export function keyboardFit(anchor) {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  const toAnchor = () => {
+    if (!anchor.isConnected) return;
+    const d = anchor.getBoundingClientRect().top - backdrop.getBoundingClientRect().top - 8;
+    if (Math.abs(d) > 2) backdrop.scrollTop += d;
+  };
+  const place = () => {
+    const h = vv ? vv.height : window.innerHeight;
+    root.style.setProperty("--vvh", h + "px");
+    if (vv) { backdrop.style.top = vv.offsetTop + "px"; backdrop.style.bottom = "auto"; backdrop.style.height = h + "px"; }
+  };
+  let last = 0;
+  const onResize = () => {
+    place();
+    // Tastatur auf/zu (Höhe ändert sich deutlich): Foto + Eingabe wieder ganz ins Bild holen
+    const h = vv ? vv.height : window.innerHeight;
+    if (Math.abs(h - last) > 60) { last = h; requestAnimationFrame(toAnchor); }
+  };
+  onResize();
+  const t = setTimeout(toAnchor, 350); // nach dem Einblenden der Tastatur
+  const tgt = vv || window;
+  tgt.addEventListener("resize", onResize);
+  if (vv) vv.addEventListener("scroll", place);
+  return () => {
+    clearTimeout(t);
+    tgt.removeEventListener("resize", onResize);
+    if (vv) vv.removeEventListener("scroll", place);
+    root.style.removeProperty("--vvh");
+    backdrop.style.top = backdrop.style.bottom = backdrop.style.height = "";
+  };
+}
