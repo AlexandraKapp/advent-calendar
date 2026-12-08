@@ -1,6 +1,7 @@
-import { sb } from "./supabase.js";
+import { sb, BUCKET } from "./supabase.js";
 import { $, esc, plural, friendlyError, ptsHtml } from "./ui.js";
 import { buildRiddle } from "./riddle.js";
+import { buildChallenge } from "./challenge.js";
 import { targetsFor } from "./person.js";
 import { hiddenName } from "./reactions.js";
 
@@ -8,7 +9,7 @@ import { hiddenName } from "./reactions.js";
 //   bis 18 Uhr: Emojis abgeben (normale Ansicht mit Countdown)
 //   18–24 Uhr: Quiz, Karte für Karte: Wen beschreiben diese Emojis?
 //   ab Mitternacht: Bestenliste und Auflösung mit Namen
-const T = {
+const TT = {
   intro: "Wen beschreiben diese Emojis? Tipp auf die Person. Du hast pro Karte einen Versuch.",
   card: (i, n) => "Karte " + i + " von " + n,
   me: "Ich",
@@ -29,20 +30,48 @@ const T = {
   nobody: "Niemand hat mitgemacht.",
 };
 
+// Zeichen-Quiz zu „Zeichne {person}“: gleiche Abläufe, nur mit Zeichnungen statt Emojis
+const TB = {
+  ...TT,
+  title: "Zeichen-Quiz",
+  intro: "Wen zeigt diese Zeichnung? Tipp auf die Person. Du hast pro Zeichnung einen Versuch.",
+  card: (i, n) => "Zeichnung " + i + " von " + n,
+  none: "Niemand sonst hat etwas gezeichnet. Schade!",
+  mine: n => !n ? "Deine Zeichnung hat bisher noch niemand richtig erkannt." : "Deine Zeichnung wurde bisher " + (n === 1 ? "einmal" : n + "-mal") + " richtig erkannt.",
+  missed: "Zeichnen ging nur bis 18 Uhr. Raten geht trotzdem.",
+  later: "Die Bestenliste mit allen kommt morgen. Platz 1 bis 3 bekommt 3, 2 und 1 Punkt. Punkte gibt es für jede richtig erkannte Zeichnung und dafür, wie oft deine Zeichnung erkannt wurde.",
+  boardNote: "Richtig erkannt + wie oft die eigene Zeichnung erkannt wurde. Bei Gleichstand liegt vorn, wer zuerst fertig war.",
+  all: "Alle Zeichnungen",
+  guessed: n => n + "× erkannt",
+};
+
 export async function buildQuiz(ctx) {
-  const { overview } = ctx;
-  if (overview.is_revealed) return results(ctx);
-  if (overview.quiz_open) return play(ctx);
-  return buildRiddle({ ...ctx, quiz: true });
+  const { overview, door } = ctx;
+  const bild = door.kind === "zeichenquiz";
+  if (overview.is_revealed) return bild ? bildResults(ctx) : results(ctx);
+  if (overview.quiz_open) return play(ctx, bild);
+  return bild ? buildChallenge(ctx) : buildRiddle({ ...ctx, quiz: true });
 }
 
-async function play({ day, body, overview }) {
-  body.innerHTML = '<p class="question">Emoji-Quiz</p><p class="note-inline">' + T.intro + '</p><div id="quiz" class="quiz"></div>';
+// Bild-URLs für Zeichnungen holen: path → URL
+async function bildUrls(items) {
+  const paths = items.map(i => i.path).filter(Boolean);
+  if (!paths.length) return {};
+  const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
+  const m = {};
+  (data || []).forEach(x => { if (x.signedUrl) m[x.path] = x.signedUrl; });
+  return m;
+}
+
+async function play({ day, body, overview }, bild) {
+  const T = bild ? TB : TT;
+  body.innerHTML = '<p class="question">' + (bild ? TB.title : "Emoji-Quiz") + '</p><p class="note-inline">' + T.intro + '</p><div id="quiz" class="quiz"></div>';
   const box = $("#quiz", body);
   const [{ data: people, error: e1 }, { data: items, error: e2 }] = await Promise.all([
-    sb.rpc("quiz_people", { d: day }), sb.rpc("quiz_items", { d: day })]);
+    sb.rpc("quiz_people", { d: day }), sb.rpc(bild ? "quiz_bilder" : "quiz_items", { d: day })]);
   if (e1 || e2) { box.innerHTML = '<p class="note">' + esc(friendlyError(e1 || e2)) + "</p>"; return; }
   if (!items.length) { box.innerHTML = '<p class="note">' + T.none + "</p>"; return; }
+  const urls = bild ? await bildUrls(items) : {};
 
   const open = items.filter(i => !i.guess_name);
   let idx = 0;
@@ -54,7 +83,7 @@ async function play({ day, body, overview }) {
     const nr = items.length - open.length + idx + 1;
     box.innerHTML =
       '<p class="quiz-count">' + T.card(nr, items.length) + "</p>" +
-      '<div class="emoji quiz-emojis">' + esc(it.emojis) + "</div>" +
+      (bild ? '<img class="quiz-bild" alt="Zeichnung" src="' + esc(urls[it.path] || "") + '">' : '<div class="emoji quiz-emojis">' + esc(it.emojis) + "</div>") +
       '<div class="quiz-opts"></div><p class="feedback" aria-live="polite"></p>';
     const opts = $(".quiz-opts", box), fb = $(".feedback", box);
     people.forEach(p => {
@@ -100,7 +129,9 @@ async function play({ day, body, overview }) {
       li.className = i.correct ? "right" : "wrong";
       const who = document.createElement("b");
       who.append(hiddenName(), " → " + i.target_name);
-      const em = document.createElement("span"); em.className = "emoji-answer"; em.textContent = i.emojis;
+      let em;
+      if (bild) { em = document.createElement("img"); em.className = "quiz-thumb"; em.alt = "Zeichnung"; em.src = urls[i.path] || ""; }
+      else { em = document.createElement("span"); em.className = "emoji-answer"; em.textContent = i.emojis; }
       const m = document.createElement("i"); m.textContent = i.correct ? "✔" : "✘";
       li.append(who, em, m);
       ul.append(li);
@@ -110,6 +141,7 @@ async function play({ day, body, overview }) {
 
 // Ab Mitternacht: Bestenliste und alle Emojis mit Namen
 async function results({ day, door, body }) {
+  const T = TT;
   body.innerHTML =
     '<p class="question">Emoji-Quiz: Auflösung</p>' +
     '<div class="gallery-head"><h3>' + T.board + '</h3></div><p class="note-inline">' + T.boardNote + '</p><ol class="answers board" id="qboard"><li class="note">Lädt …</li></ol>' +
@@ -140,4 +172,42 @@ async function results({ day, door, body }) {
     ul.append(li);
   });
   if (!ul.children.length) ul.innerHTML = '<li class="note">' + T.nobody + "</li>";
+}
+
+// Zeichen-Quiz ab Mitternacht: Bestenliste und alle Zeichnungen mit Namen
+async function bildResults({ day, body }) {
+  const T = TB;
+  body.innerHTML =
+    '<p class="question">Zeichen-Quiz: Auflösung</p>' +
+    '<div class="gallery-head"><h3>' + T.board + '</h3></div><p class="note-inline">' + T.boardNote + '</p><ol class="answers board" id="qboard"><li class="note">Lädt …</li></ol>' +
+    '<div class="gallery-head"><h3>' + T.all + '</h3></div><div class="gallery" id="qall"></div>';
+  const [{ data: board }, { data: items }] = await Promise.all([
+    sb.rpc("quiz_board", { d: day }), sb.rpc("quiz_bilder", { d: day })]);
+  const ol = $("#qboard", body), gal = $("#qall", body);
+  ol.innerHTML = "";
+  const rows = (board || []).filter(r => r.gesamt > 0);
+  if (!rows.length) ol.innerHTML = '<li class="note">' + T.nobody + "</li>";
+  rows.forEach(r => {
+    const li = document.createElement("li");
+    if (r.is_me) li.className = "me";
+    const p = r.platz <= 3 ? 4 - r.platz : 0;
+    li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + esc(r.is_me ? "Du" : r.name) +
+      ' <small>(' + r.richtig + " + " + r.erraten + ")</small></span><i>" + (p ? ptsHtml(p) : "") + "</i>";
+    ol.append(li);
+  });
+  const erraten = {};
+  (board || []).forEach(r => (erraten[r.user_id] = r.erraten));
+  const list = items || [];
+  if (!list.length) { gal.innerHTML = '<p class="note">' + T.nobody + "</p>"; return; }
+  const urls = await bildUrls(list);
+  list.sort((a, b) => (erraten[b.author_id] || 0) - (erraten[a.author_id] || 0));
+  list.forEach(i => {
+    const fig = document.createElement("figure");
+    const im = document.createElement("img");
+    im.src = urls[i.path] || ""; im.alt = "Zeichnung von " + (i.is_me ? "dir" : i.author_name); im.loading = "lazy";
+    const cap = document.createElement("figcaption");
+    cap.textContent = (i.is_me ? "Du" : i.author_name) + " → " + i.target_name + " · " + T.guessed(erraten[i.author_id] || 0);
+    fig.append(im, cap);
+    gal.append(fig);
+  });
 }

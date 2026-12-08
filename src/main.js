@@ -2,7 +2,8 @@ import "./style.css";
 import { sb } from "./supabase.js";
 import { state } from "./state.js";
 import { renderLogin, renderName } from "./auth.js";
-import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, friendlyError, fmtDur, pointsNote } from "./ui.js";
+import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, friendlyError, fmtDur, pointsNote, enableZoom } from "./ui.js";
+enableZoom();
 import { buildRiddle } from "./riddle.js";
 import { buildChallenge } from "./challenge.js";
 import { buildRecap } from "./recap.js";
@@ -262,7 +263,7 @@ async function openDoor(day) {
   if (door.kind === "rueckblick") buildRecap(ctx);
   else if (door.kind === "spiel") buildGame(ctx);
   else if (door.kind === "raten") buildGuess(ctx);
-  else if (door.kind === "aufgabe" && o.quiz) buildQuiz(ctx);
+  else if ((door.kind === "aufgabe" && o.quiz) || door.kind === "zeichenquiz") buildQuiz(ctx);
   else if (door.kind === "filme") buildFilme(ctx);
   else if (door.kind === "montag") buildMontag(ctx);
   else if (door.kind === "foto" || door.kind === "zeichnen" || door.kind === "frei") buildChallenge(ctx);

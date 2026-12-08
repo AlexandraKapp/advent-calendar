@@ -6,7 +6,7 @@ export const colorFor = day => COLORS[day % COLORS.length];
 
 export const KIND_LABEL = {
   emoji: "Emoji-Rätsel", wort: "Worträtsel", aufgabe: "Emoji-Challenge", frage: "Frage", meme: "Caption this", schaetzen: "Schätzfrage", spiel: "Mini-Spiel", raten: "Wer ist das?", foto: "Foto-Challenge", frei: "Kreativ-Challenge",
-  zeichnen: "Zeichen-Challenge", rueckblick: "Rückblick", filme: "Film-Quiz", montag: "Montagsmaler",
+  zeichnen: "Zeichen-Challenge", rueckblick: "Rückblick", filme: "Film-Quiz", montag: "Montagsmaler", zeichenquiz: "Zeichen-Quiz",
 };
 
 export function esc(s) {
@@ -106,6 +106,7 @@ export function pointsNote(kind, day) {
     spiel: "Dein bester Durchgang zählt. " + top3 + " Bei Gleichstand liegt vorn, wer den Wert zuerst erreicht hat.",
     raten: "Je früher du jemanden erkennst, desto mehr zählt es (60 bis 0 Punkte pro Foto, jede Sekunde einer weniger), Tempo zählt also. " + top3,
     aufgabe: "Ab 18 Uhr zählt jede richtig erratene Person und jedes Mal, wenn deine Emojis erraten werden. " + top3 + " Tempo zählt nur bei Gleichstand.",
+    zeichenquiz: "Ab 18 Uhr zählt jede Person, die du auf einer Zeichnung richtig erkennst, und jedes Mal, wenn jemand deine Zeichnung richtig errät. " + top3 + " Tempo zählt nur bei Gleichstand.",
     montag: "Ab 18 Uhr zählt jede erkannte Zeichnung und jedes Mal, wenn deine erkannt wird. " + top3 + " Tempo zählt nur bei Gleichstand.",
     frage: react, meme: react, foto: react, zeichnen: react, frei: react,
   }[kind] || "";
@@ -160,4 +161,26 @@ export function keyboardFit(anchor) {
     root.style.removeProperty("--vvh");
     backdrop.style.top = backdrop.style.bottom = backdrop.style.height = "";
   };
+}
+
+// Großansicht: Fotos und Zeichnungen antippen → groß anzeigen, antippen oder Esc schließt
+const ZOOM_SEL = ".gallery img, .quiz-bild, .quiz-thumb, .montag-img, .prev, .meme img, .zoomable";
+export function enableZoom() {
+  let box = null;
+  const close = () => { if (box) { box.remove(); box = null; } };
+  document.addEventListener("click", e => {
+    const img = e.target.closest && e.target.closest(ZOOM_SEL);
+    if (!img || !img.src || img.closest(".zoom")) return;
+    e.preventDefault(); e.stopPropagation();
+    close();
+    box = document.createElement("div");
+    box.className = "zoom"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", img.alt || "Bild");
+    const big = document.createElement("img"); big.src = img.src; big.alt = img.alt || "";
+    const x = document.createElement("button"); x.type = "button"; x.className = "zoom-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Großansicht schließen");
+    box.append(big, x);
+    box.addEventListener("click", ev => { ev.stopPropagation(); close(); });
+    document.body.append(box);
+    x.focus();
+  }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && box) { e.stopPropagation(); close(); } }, true);
 }

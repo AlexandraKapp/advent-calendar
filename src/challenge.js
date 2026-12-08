@@ -9,9 +9,10 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   // foto: nur Foto · zeichnen: nur Zeichnen mit Countdown · frei: Text oder Zeichnen (ohne eigenen Strich-Countdown)
   const isFree = door.kind === "frei";
   const personal = isPersonal(door.question);
-  const montag = door.kind === "montag"; // Montagsmaler: geheimen Begriff zeichnen, ab 18 Uhr raten die anderen
-  const isDraw = door.kind === "zeichnen" || montag;
-  const secs = isDraw ? (door.seconds || 30) : 0;
+  // Zeichen-Quiz („Zeichne {person}“): ohne Zeitlimit, bis 18 Uhr, danach raten alle, wer gezeichnet wurde
+  const zquiz = door.kind === "zeichenquiz";
+  const isDraw = door.kind === "zeichnen" || zquiz;
+  const secs = door.kind === "zeichnen" ? (door.seconds || 30) : 0;
   let mode = isDraw ? "draw" : "foto";
 
   const fotoHtml =
@@ -20,8 +21,10 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   const drawHtml =
     '<div data-mode="draw" class="stack"><div class="pad-wrap"><canvas id="pad" width="800" height="800" aria-label="Zeichenfläche"></canvas><span class="timer" id="timer">' + secs + " s</span></div>" +
     '<div class="tools" id="tools"></div>' +
-    (secs ? '<p class="small">Der Countdown startet mit deinem ersten Strich. Du hast 3 Versuche: Zweimal darfst du neu anfangen.</p>' : "") +
-    '<button class="btn ghost" id="clearBtn" type="button">Nochmal von vorn</button></div>';
+    (secs ? '<p class="small">Der Countdown startet mit deinem ersten Strich. Du hast 3 Versuche: Zweimal darfst du neu anfangen.</p>' +
+      '<button class="btn ghost" id="clearBtn" type="button">Nochmal von vorn</button>'
+    : '<div class="montag-btns"><button class="btn ghost" id="undoBtn" type="button" disabled>↩ Rückgängig</button>' +
+      '<button class="btn ghost" id="clearBtn" type="button">Alles löschen</button></div>') + "</div>";
   const textHtml =
     '<div data-mode="text" class="stack"><label for="cardText" class="sr">Dein Text</label>' +
     '<textarea id="cardText" maxlength="160" placeholder="Dein Text …"></textarea>' +
@@ -37,6 +40,7 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
         '<button type="button" data-pick="draw">Zeichnen</button></div>' : "") +
       (isDraw ? drawHtml : door.kind === "foto" ? fotoHtml : textHtml + drawHtml) +
       '<button class="btn" id="postBtn" type="button"' + (door.kind === "foto" ? " hidden" : "") + ">Posten</button>" +
+      (zquiz ? '<p class="note-inline">Kein Zeitlimit: Zeichne in Ruhe und poste bis <b>18 Uhr</b>. Danach geht es nicht mehr, denn ab 18 Uhr gibt es wieder das Quiz: Alle raten, wen die Zeichnungen zeigen.</p>' : "") +
       '<p class="note-inline">Du hast einen Versuch. Gepostet ist gepostet.</p>' +
     "</div>" +
     '<p class="feedback" id="feedback" aria-live="polite"></p>' +
@@ -46,15 +50,6 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
   const fb = $("#feedback", body);
 
   showTask($("#task", body), day, door.question || "");
-  if (montag) {
-    const task = $("#task", body);
-    sb.rpc("montag_term", { d: day }).then(({ data }) => {
-      if (!data) return;
-      task.innerHTML = 'Dein geheimer Begriff: <b class="who">' + esc(data) + "</b>";
-      task.insertAdjacentHTML("afterend", '<p class="note-inline">Nicht verraten! ' + esc(door.question || "") + "</p>");
-      if (!overview.is_open) { postBtn.hidden = true; task.insertAdjacentHTML("afterend", '<p class="note-inline"><b>Vorschau: Der Begriff ist nur ein Beispiel. Posten geht erst am Tag selbst.</b></p>'); }
-    });
-  }
   const maker = $("#maker", body);
   // Frühere Tage: nur noch ansehen und reagieren (die Datenbank lässt auch nichts mehr hochladen)
   const over = !!overview.is_revealed && !(state.isAdmin && state.preview); // Admin nur in der Vorschau
@@ -169,11 +164,19 @@ export function buildChallenge({ day, door, body, overview, deadline }) {
     if (error) { gal.innerHTML = '<p class="note">Die Galerie lässt sich gerade nicht laden.</p>'; return; }
     const mine = rows.find(r => r.user_id === state.userId);
     maker.hidden = !!mine || over || !!overview.abgabe_zu; // eigener Beitrag da, Abgabe vorbei oder Tag vorbei: Werkzeuge ausblenden
-    if (montag && !overview.is_revealed) {
+    if (zquiz && !overview.is_revealed) {
       gcount.textContent = "";
       gal.innerHTML = '<p class="note">' + (mine
-        ? "Deine Zeichnung ist gespeichert. Um 18 Uhr startet das Raten: Dann tippst du ein, was die anderen gezeichnet haben."
-        : "Abgabe bis 18 Uhr. Danach rät die Gruppe, was auf den Zeichnungen zu sehen ist.") + "</p>";
+        ? "Deine Zeichnung ist gespeichert. Um 18 Uhr startet das Quiz: Dann tippst du bei jeder Zeichnung der anderen auf die Person, die gezeichnet wurde."
+        : "Posten geht bis 18 Uhr. Danach raten alle, wen die Zeichnungen zeigen. Die Zeichnungen der anderen siehst du erst im Quiz.") + "</p>";
+      if (mine) {
+        const { data: s } = await sb.storage.from(BUCKET).createSignedUrl(mine.path, 3600);
+        if (s && s.signedUrl) {
+          const fig = document.createElement("figure"), im = document.createElement("img"), cap = document.createElement("figcaption");
+          im.src = s.signedUrl; im.alt = "Deine Zeichnung"; cap.textContent = "Deine Zeichnung";
+          fig.append(im, cap); gal.append(fig);
+        }
+      }
       return;
     }
     if (!mine && !timeUp && !state.isAdmin && !overview.is_revealed && !overview.abgabe_zu && !(state.overview[24] && state.overview[24].is_open)) {
@@ -265,20 +268,38 @@ function setupPad(body, secs, day) {
     const rc = cv.getBoundingClientRect();
     return { x: (e.clientX - rc.left) * cv.width / rc.width, y: (e.clientY - rc.top) * cv.height / rc.height };
   }
+  // Striche merken, damit „Rückgängig“ den letzten wieder entfernen kann
+  const strokes = [];
+  const undoBtn = $("#undoBtn", body);
+  const paintUndo = () => { if (undoBtn) undoBtn.disabled = !strokes.length; };
+  const dot = (p, c) => { cx.fillStyle = c; cx.beginPath(); cx.arc(p.x, p.y, 5, 0, Math.PI * 2); cx.fill(); };
+  const line = (a, b, c) => {
+    cx.strokeStyle = c; cx.lineWidth = 11; cx.lineCap = "round"; cx.lineJoin = "round";
+    cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+  };
+  function redraw() {
+    clear();
+    strokes.forEach(st => { dot(st.pts[0], st.color); for (let i = 1; i < st.pts.length; i++) line(st.pts[i - 1], st.pts[i], st.color); });
+  }
   cv.addEventListener("pointerdown", e => {
     if (over) return;
     e.preventDefault(); cv.setPointerCapture(e.pointerId);
     drawing = true; last = pos(e); startTimer(); dirty = true;
-    cx.fillStyle = color; cx.beginPath(); cx.arc(last.x, last.y, 5, 0, Math.PI * 2); cx.fill();
+    strokes.push({ color, pts: [last] }); paintUndo();
+    dot(last, color);
   });
   cv.addEventListener("pointermove", e => {
     if (!drawing || over) return;
     const p = pos(e);
-    cx.strokeStyle = color; cx.lineWidth = 11; cx.lineCap = "round"; cx.lineJoin = "round";
-    cx.beginPath(); cx.moveTo(last.x, last.y); cx.lineTo(p.x, p.y); cx.stroke();
+    line(last, p, color);
+    strokes[strokes.length - 1].pts.push(p);
     last = p;
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
+  if (undoBtn) undoBtn.addEventListener("click", () => {
+    if (!strokes.length || over) return;
+    strokes.pop(); redraw(); dirty = strokes.length > 0; paintUndo();
+  });
   // Mit Countdown: 3 Versuche, also höchstens zweimal neu anfangen (gemerkt pro Gerät)
   const clearBtn = $("#clearBtn", body);
   const MAX_RESTARTS = 2, KEY = "neu-anfangen:" + state.userId + ":" + day + ":" + (state.resetAt || "");
@@ -288,12 +309,18 @@ function setupPad(body, secs, day) {
   const paintClear = () => { if (!secs) return; clearBtn.textContent = label(MAX_RESTARTS - restarts); clearBtn.hidden = restarts >= MAX_RESTARTS; };
   paintClear();
   clearBtn.addEventListener("click", () => {
+    if (!secs) {
+      if (!strokes.length) return;
+      if (!confirm("Wirklich die ganze Zeichnung löschen? Das lässt sich nicht rückgängig machen.")) return;
+      strokes.length = 0; clear(); dirty = false; paintUndo();
+      return;
+    }
     if (secs && started) {
       if (restarts >= MAX_RESTARTS) return;
       restarts++;
       try { localStorage.setItem(KEY, String(restarts)); } catch { /* egal */ }
     }
-    clearInterval(iv); clear(); started = false; over = false; left = secs; dirty = false;
+    clearInterval(iv); clear(); strokes.length = 0; started = false; over = false; left = secs; dirty = false;
     timerEl.textContent = left + " s"; timerEl.classList.remove("hot"); cv.classList.remove("done");
     paintClear();
   });
