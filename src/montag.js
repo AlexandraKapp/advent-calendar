@@ -13,7 +13,7 @@ const RATE_SEK = 60;
 const T = {
   title: "Montagsmaler",
   drawIntro: s => "Du bekommst 3 geheime Begriffe und zeichnest sie nacheinander. Für jeden hast du " + s +
-    " Sekunden ab dem ersten Strich. Mit ↩ nimmst du den letzten Strich zurück. Ab 18 Uhr raten alle, was es ist!",
+    " Sekunden ab dem ersten Strich. Mit ↩ nimmst du den letzten Strich zurück. Ab 18 Uhr raten alle je 2 zufällige Zeichnungen pro Person!",
   term: (i, n) => "Begriff " + i + " von " + n,
   secret: "Nicht verraten!",
   undo: "↩ Rückgängig",
@@ -25,7 +25,7 @@ const T = {
   drawnAll: "Alle 3 Zeichnungen sind gespeichert. Um 18 Uhr startet das Raten: Dann tippst du ein, was die anderen gezeichnet haben.",
   yourDrawings: "Deine Zeichnungen",
   noTerms: "Zeichnen ging nur bis 18 Uhr. Raten geht trotzdem.",
-  intro: "Was ist auf der Zeichnung? Du hast pro Zeichnung eine Minute und einen Versuch. Die Zeit läuft ab dem Anzeigen.",
+  intro: "Was ist auf der Zeichnung? Von jeder Person kommen 2 zufällige Zeichnungen (für alle dieselben), in deiner eigenen Reihenfolge. Pro Zeichnung hast du eine Minute und einen Versuch. Die Zeit läuft ab dem Anzeigen.",
   start: "Los geht's",
   card: (i, n) => "Zeichnung " + i + " von " + n,
   ph: "Dein Tipp",
