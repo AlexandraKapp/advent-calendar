@@ -9,7 +9,7 @@ export async function renderAdmin(app) {
   const [doorsRes, solRes, peopleRes] = await Promise.all([
     sb.from("doors").select("*").order("day"),
     sb.from("door_solutions").select("*"),
-    sb.from("profiles").select("id, name, created_at").order("created_at"),
+    sb.from("profiles").select("id, name, created_at, aktiv").order("created_at"),
   ]);
   if (doorsRes.error || solRes.error || peopleRes.error) {
     app.innerHTML = '<p class="lede">Admin-Daten konnten nicht geladen werden.</p>';
@@ -26,19 +26,32 @@ export async function renderAdmin(app) {
     "<h2>Türchen</h2>";
   for (let day = 1; day <= 24; day++) root.append(doorEditor(day, doors[day], sols[day]));
 
-  root.insertAdjacentHTML("beforeend", "<h2>Brunchies (" + peopleRes.data.length + ")</h2>");
+  const aktive = peopleRes.data.filter(p => p.aktiv !== false).length;
+  root.insertAdjacentHTML("beforeend", "<h2>Brunchies (" + aktive + ")</h2>");
   const ul = document.createElement("ul"); ul.className = "people";
   peopleRes.data.forEach(p => {
     const li = document.createElement("li");
-    li.innerHTML = "<span>" + esc(p.name) + (p.id === state.userId ? " (du)" : "") + "</span>";
+    const label = document.createElement("span");
+    const show = () => {
+      label.textContent = p.name + (p.id === state.userId ? " (du)" : "") + (p.aktiv === false ? " (ausgeblendet)" : "");
+      li.style.opacity = p.aktiv === false ? ".5" : "";
+    };
+    show();
+    li.append(label);
     if (p.id !== state.userId) {
       const b = document.createElement("button");
-      b.className = "linkbtn"; b.type = "button"; b.textContent = "Entfernen";
-      b.title = "Löscht Name, Antworten und Beiträge";
+      b.className = "linkbtn"; b.type = "button";
+      const txt = () => {
+        b.textContent = p.aktiv === false ? "Wieder aufnehmen" : "Ausblenden";
+        b.title = p.aktiv === false ? "Spielt wieder mit" : "Spielt nicht mehr mit: verschwindet aus Rangliste und Zuteilungen, Beiträge und Punkte der anderen bleiben";
+      };
+      txt();
       b.addEventListener("click", async () => {
-        if (!confirm(p.name + " mit allen Antworten und Beiträgen entfernen? Das lässt sich nicht rückgängig machen. (Anmelden kann sich die Person danach trotzdem wieder.)")) return;
-        const { error } = await sb.from("profiles").delete().eq("id", p.id);
-        if (error) toast(friendlyError(error)); else { li.remove(); toast("Entfernt"); }
+        const an = p.aktiv === false;
+        if (!an && !confirm(p.name + " ausblenden? " + p.name + " taucht dann nicht mehr in der Rangliste und bei neuen Zuteilungen auf. Bisherige Beiträge und die Punkte der anderen bleiben erhalten. Lässt sich jederzeit rückgängig machen.")) return;
+        const { error } = await sb.rpc("set_aktiv", { uid: p.id, an });
+        if (error) { toast(friendlyError(error)); return; }
+        p.aktiv = an; show(); txt(); toast(an ? "Wieder dabei" : "Ausgeblendet");
       });
       li.append(b);
     }
