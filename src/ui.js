@@ -107,7 +107,7 @@ export function pointsNote(kind, day) {
     raten: "Je früher du jemanden erkennst, desto mehr zählt es (60 bis 0 Punkte pro Foto, jede Sekunde einer weniger), Tempo zählt also. " + top3,
     aufgabe: "Ab 18 Uhr zählt jede richtig erratene Person und jedes Mal, wenn deine Emojis erraten werden. " + top3 + " Tempo zählt nur bei Gleichstand.",
     zeichenquiz: "Ab 18 Uhr zählt jede Person, die du auf einer Zeichnung richtig erkennst, und jedes Mal, wenn jemand deine Zeichnung richtig errät. " + top3 + " Tempo zählt nur bei Gleichstand.",
-    montag: "Ab 18 Uhr zählt jede erkannte Zeichnung und jedes Mal, wenn deine erkannt wird. " + top3 + " Tempo zählt nur bei Gleichstand.",
+    montag: "Ab 18 Uhr raten: Je schneller richtig, desto mehr Punkte (sofort 60, nach 30 Sekunden 30). Dieselben Punkte bekommt, wer gezeichnet hat. " + top3,
     frage: react, meme: react, foto: react, zeichnen: react, frei: react,
   }[kind] || "";
 }

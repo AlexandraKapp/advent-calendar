@@ -419,6 +419,7 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 .start-gate { display: grid; gap: 14px; justify-items: start; }
 .countdown { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; }
 .countdown .cd-num { min-width: 2.2ch; text-align: right; font-family: var(--pixel); font-size: 1.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.countdown .cd-unit { font-size: .8rem; opacity: .75; margin-left: -6px; }
 .countdown .bar { flex: 1; }
 .countdown .bar span { width: 100%; background: var(--teal); transition: width .1s linear; }
 .countdown.hot .cd-num { color: var(--no); }

@@ -5,15 +5,14 @@ import { exportCanvas } from "./images.js";
 import { hiddenName } from "./reactions.js";
 
 // Montagsmaler:
-//   bis 18 Uhr: 3 geheime Begriffe nacheinander zeichnen, je 90 Sekunden ab dem ersten Strich
+//   bis 18 Uhr: 3 geheime Begriffe nacheinander zeichnen, ohne Zeitlimit
 //   18–24 Uhr: alle Zeichnungen der anderen raten, je 1 Minute und ein Versuch
 //   ab Mitternacht: Bestenliste und Auflösung mit Namen
 // Begriffe, Lösungen und Zeiten kommen nur vom Server.
 const RATE_SEK = 60;
 const T = {
   title: "Montagsmaler",
-  drawIntro: s => "Du bekommst 3 geheime Begriffe und zeichnest sie nacheinander. Für jeden hast du " + s +
-    " Sekunden ab dem ersten Strich. Mit ↩ nimmst du den letzten Strich zurück. Ab 18 Uhr raten alle je 2 zufällige Zeichnungen pro Person!",
+  drawIntro: "Du bekommst 3 geheime Begriffe und zeichnest sie nacheinander, ganz ohne Zeitlimit. Mit ↩ nimmst du den letzten Strich zurück. Ab 18 Uhr raten alle je 2 zufällige Zeichnungen pro Person. Je schneller jemand deine Zeichnung erkennt, desto mehr Punkte bekommst auch du!",
   term: (i, n) => "Begriff " + i + " von " + n,
   secret: "Nicht verraten!",
   undo: "↩ Rückgängig",
@@ -25,23 +24,24 @@ const T = {
   drawnAll: "Alle 3 Zeichnungen sind gespeichert. Um 18 Uhr startet das Raten: Dann tippst du ein, was die anderen gezeichnet haben.",
   yourDrawings: "Deine Zeichnungen",
   noTerms: "Zeichnen ging nur bis 18 Uhr. Raten geht trotzdem.",
-  intro: "Was ist auf der Zeichnung? Von jeder Person kommen 2 zufällige Zeichnungen (für alle dieselben), in deiner eigenen Reihenfolge. Pro Zeichnung hast du eine Minute und einen Versuch. Die Zeit läuft ab dem Anzeigen.",
+  intro: "Was ist auf der Zeichnung? Von jeder Person kommen 2 zufällige Zeichnungen (für alle dieselben), in deiner eigenen Reihenfolge. Pro Zeichnung hast du eine Minute und einen Versuch. Die Punkte zählen ab dem Anzeigen runter: sofort richtig = 60 Punkte, nach 30 Sekunden noch 30.",
   start: "Los geht's",
   card: (i, n) => "Zeichnung " + i + " von " + n,
   ph: "Dein Tipp",
   send: "Raten",
-  right: "Richtig!",
+  pts: "Punkte",
+  right: p => "Richtig! +" + p + " Punkte",
   wrong: t => "Leider nein. Es war: " + t,
   late: t => "Zeit abgelaufen. Es war: " + t,
   next: "Weiter", done: "Fertig",
   none: "Niemand sonst hat etwas gezeichnet. Schade!",
-  summary: (r, n) => "Du hast " + r + " von " + n + " Zeichnungen erkannt.",
-  mine: n => !n ? "Deine Zeichnungen hat bisher noch niemand erkannt." : "Deine Zeichnungen wurden bisher " + (n === 1 ? "einmal" : n + "-mal") + " erkannt.",
-  later: "Die Bestenliste mit allen kommt morgen. Platz 1 bis 3 bekommt 3, 2 und 1 Punkt. Punkte gibt es für jede erkannte Zeichnung und dafür, wie oft deine Zeichnungen erkannt wurden. Bei Gleichstand gewinnt, wer im Schnitt schneller richtig geraten hat.",
+  summary: (r, n, p) => "Du hast " + r + " von " + n + " Zeichnungen erkannt: " + p + " Punkte.",
+  mine: n => !n ? "Deine Zeichnungen hat bisher noch niemand erkannt." : "Für deine Zeichnungen gab es bisher " + n + " Punkte, weil andere sie erkannt haben.",
+  later: "Die Bestenliste mit allen kommt morgen. Platz 1 bis 3 bekommt 3, 2 und 1 Punkt. Gezählt werden deine Ratepunkte plus die Punkte, die andere beim Erkennen deiner Zeichnungen geholt haben.",
   yours: "Deine Tipps",
   results: "Montagsmaler: Auflösung",
   board: "Bestenliste",
-  boardNote: "Erkannt + wie oft die eigenen Zeichnungen erkannt wurden. Bei Gleichstand liegt vorn, wer im Schnitt schneller richtig geraten hat.",
+  boardNote: "Ratepunkte + Punkte für die eigenen Zeichnungen (so viele, wie die anderen beim Erkennen bekommen haben).",
   avg: s => "⌀ " + String(s).replace(".", ",") + " s",
   all: "Alle Zeichnungen",
   found: n => n + "× erkannt",
@@ -67,14 +67,14 @@ async function signed(paths) {
 
 // Countdown-Anzeige (wie beim Film-Quiz): gibt stop() zurück
 function countdown(box, secs, total, onEnd) {
-  box.innerHTML = '<span class="cd-num"></span><div class="bar"><span></span></div>';
+  box.innerHTML = '<span class="cd-num"></span><small class="cd-unit">' + T.pts + '</small><div class="bar"><span></span></div>';
   const num = box.querySelector(".cd-num"), bar = box.querySelector(".bar span");
   const end = performance.now() + secs * 1000;
   let iv = null;
   const tick = () => {
     if (!box.isConnected) { clearInterval(iv); return; }
     const left = Math.max(0, end - performance.now());
-    num.textContent = Math.ceil(left / 1000);
+    num.textContent = Math.max(1, Math.ceil(left / 1000)); // = Punkte bei richtigem Tipp
     bar.style.width = (left / (total * 1000)) * 100 + "%";
     box.classList.toggle("hot", left <= 10000);
     if (left <= 0) { clearInterval(iv); onEnd(); }
@@ -87,11 +87,10 @@ function countdown(box, secs, total, onEnd) {
 
 // ---------- Zeichnen: 3 Begriffe nacheinander ----------
 async function draw({ day, door, body, overview }) {
-  const secs = door.seconds || 90;
   const preview = !overview.is_open;
   body.innerHTML =
     '<div class="emoji small">' + esc(door.emoji || "✏️") + '</div><p class="question">' + T.title + "</p>" +
-    '<p class="note-inline">' + T.drawIntro(secs) + "</p>" +
+    '<p class="note-inline">' + T.drawIntro + "</p>" +
     (preview ? '<p class="note-inline"><b>' + T.preview + "</b></p>" : "") +
     '<div id="mdraw" class="stack"><p class="note">Lädt …</p></div>' +
     '<p class="feedback" id="feedback" aria-live="polite"></p>';
@@ -111,11 +110,11 @@ async function draw({ day, door, body, overview }) {
     box.innerHTML =
       '<p class="quiz-count">' + T.term(t.slot, terms.length) + "</p>" +
       '<p class="question">Zeichne: <b class="who">' + esc(t.term) + "</b></p><p class=\"note-inline\">" + T.secret + "</p>" +
-      '<div class="pad-wrap"><canvas id="pad" width="800" height="800" aria-label="Zeichenfläche"></canvas><span class="timer" id="timer">' + secs + " s</span></div>" +
+      '<div class="pad-wrap"><canvas id="pad" width="800" height="800" aria-label="Zeichenfläche"></canvas></div>' +
       '<div class="tools" id="tools"></div>' +
       '<div class="montag-btns"><button class="btn ghost" id="undoBtn" type="button" disabled>' + T.undo + "</button>" +
       '<button class="btn" id="sendBtn" type="button">' + (last ? T.submitLast : T.submit) + "</button></div>";
-    const pad = setupPad(box, secs, () => send(true));
+    const pad = setupPad(box);
     let sending = false;
     $("#sendBtn", box).addEventListener("click", () => send(false));
 
@@ -163,13 +162,13 @@ async function draw({ day, door, body, overview }) {
   }
 }
 
-// Zeichenfläche: Countdown ab dem ersten Strich, Rückgängig nimmt den letzten Strich zurück
-function setupPad(root, secs, onTimeUp) {
+// Zeichenfläche ohne Zeitlimit, Rückgängig nimmt den letzten Strich zurück
+function setupPad(root) {
   const cv = $("#pad", root), cx = cv.getContext("2d");
-  const timerEl = $("#timer", root), tools = $("#tools", root), undoBtn = $("#undoBtn", root);
+  const tools = $("#tools", root), undoBtn = $("#undoBtn", root);
   const pens = ["#1b1030", "#ff3ea5", "#00bfc4", "#ffcc1a", "#3ddc84", "#7b4dff"];
   const strokes = [];
-  let color = pens[0], cur = null, started = false, over = false, left = secs, iv = null;
+  let color = pens[0], cur = null, over = false;
 
   const bg = () => { cx.fillStyle = "#fffaf0"; cx.fillRect(0, 0, cv.width, cv.height); };
   function paint(s) {
@@ -190,15 +189,7 @@ function setupPad(root, secs, onTimeUp) {
     tools.append(b);
   });
 
-  function stop() { clearInterval(iv); over = true; cur = null; cv.classList.add("done"); undoBtn.disabled = true; }
-  function startTimer() {
-    if (started) return; started = true;
-    iv = setInterval(() => {
-      left--; timerEl.textContent = left + " s";
-      timerEl.classList.toggle("hot", left <= 10);
-      if (left <= 0) { stop(); timerEl.textContent = T.timeUp; onTimeUp(); }
-    }, 1000);
-  }
+  function stop() { over = true; cur = null; cv.classList.add("done"); undoBtn.disabled = true; }
   const pos = e => {
     const rc = cv.getBoundingClientRect();
     return { x: (e.clientX - rc.left) * cv.width / rc.width, y: (e.clientY - rc.top) * cv.height / rc.height };
@@ -206,7 +197,6 @@ function setupPad(root, secs, onTimeUp) {
   cv.addEventListener("pointerdown", e => {
     if (over) return;
     e.preventDefault(); cv.setPointerCapture(e.pointerId);
-    startTimer();
     cur = { c: color, p: [pos(e)] };
     strokes.push(cur); paint(cur);
     undoBtn.disabled = false;
@@ -224,7 +214,6 @@ function setupPad(root, secs, onTimeUp) {
     strokes.pop(); redraw();
     undoBtn.disabled = !strokes.length;
   });
-  onCleanup(() => clearInterval(iv));
   return { canvas: cv, isDirty: () => strokes.length > 0, stop };
 }
 
@@ -272,9 +261,9 @@ async function play({ day, body, overview }) {
         return;
       }
       const r = data[0];
-      it.guess = g || "⏱"; it.correct = r.correct; it.term = r.term;
+      it.guess = g || "⏱"; it.correct = r.correct; it.term = r.term; it.punkte = r.punkte || 0;
       $("#mcd", box).hidden = true;
-      fb.textContent = r.correct ? T.right : auto || !g ? T.late(r.term) : T.wrong(r.term);
+      fb.textContent = r.correct ? T.right(r.punkte) : auto || !g ? T.late(r.term) : T.wrong(r.term);
       fb.className = "feedback " + (r.correct ? "yes" : "no");
       const last = idx === open.length - 1;
       const nx = document.createElement("button");
@@ -295,7 +284,7 @@ async function play({ day, body, overview }) {
     const me = (board || []).find(r => r.is_me);
     const right = items.filter(i => i.correct).length;
     box.innerHTML =
-      '<p class="quiz-sum">' + T.summary(right, items.length) + "</p>" +
+      '<p class="quiz-sum">' + T.summary(right, items.length, me ? me.richtig : items.reduce((a, i) => a + (i.punkte || 0), 0)) + "</p>" +
       '<p class="note-inline">' + ((own || []).length ? T.mine(me ? me.erraten : 0) : T.noTerms) + "</p>" +
       '<p class="note-inline">' + T.later + "</p>" +
       '<div class="gallery-head"><h3>' + T.yours + '</h3></div><div class="gallery" id="mmine"></div>';
