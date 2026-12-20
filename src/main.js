@@ -6,7 +6,7 @@ import { $, esc, colorFor, TILTS, KIND_LABEL, openDialog, closeDialog, toast, fr
 enableZoom();
 import { buildRiddle } from "./riddle.js";
 import { buildChallenge } from "./challenge.js";
-import { buildRecap } from "./recap.js";
+import { buildRecap, withPrizes } from "./recap.js";
 import { buildGame } from "./game.js";
 import { buildGuess } from "./guess.js";
 import { buildQuiz } from "./quiz.js";
@@ -171,7 +171,7 @@ async function paintScore() {
   if (!list) return;
   const { data, error } = await sb.rpc("scoreboard");
   if (error) { list.innerHTML = '<li class="note">Die Wertung lässt sich gerade nicht laden.</li>'; return; }
-  const rows = (data || []).filter(r => r.punkte !== 0 || r.is_me); // auch Minuspunkte zeigen
+  const rows = (await withPrizes(data || [])).filter(r => r.punkte !== 0 || r.is_me); // auch Minuspunkte zeigen
   if (!rows.some(r => r.punkte !== 0)) { list.innerHTML = '<li class="note">Noch keine Punkte. Ab dem 1. Dezember geht es los!</li>'; return; }
   list.innerHTML = "";
   let rank = 0, last = null;
@@ -179,7 +179,7 @@ async function paintScore() {
     if (r.punkte !== last) { rank = i + 1; last = r.punkte; }
     const li = document.createElement("li");
     li.innerHTML = '<b class="rank">' + (r.punkte === 0 ? "–" : rank + ".") + "</b><span>" + esc(r.is_me ? "Du" : r.name) + "</span><i>" + r.punkte + "</i>";
-    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen + (r.abzug ? " · Kein Emoji vergeben −" + r.abzug : "");
+    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen + (r.abzug ? " · Kein Emoji vergeben −" + r.abzug : "") + (r.sonder ? " · Sonderpreise " + r.sonder : "");
     if (r.is_me) li.classList.add("me");
     list.append(li);
   });

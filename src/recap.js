@@ -1,14 +1,38 @@
 import { sb } from "./supabase.js";
+import { state } from "./state.js";
 import { $, esc, onCleanup } from "./ui.js";
 import { bottleSVG } from "./bottle.js";
 
-// Türchen 24: erst die Rangliste als kleine Show (von hinten nach vorne, dann das Treppchen),
+// Türchen 24: erst der Zwischenstand ohne Sonderpunkte, dann die Sonderpreise, dann die Endwertung als kleine Show (von hinten nach vorne, dann das Treppchen),
 // danach das Video der Brunchies.
 // Das Video liegt nicht im Code, sondern geschützt im Supabase-Speicher („videos“).
 // Die Datenbank gibt es erst ab dem 24. Dezember heraus (Admins vorher schon).
 const VIDEO_BUCKET = "videos";
 const VIDEO_PATH = "rueckblick-2026.mp4";
 const T = {
+  // Sonderpreise (Schlüssel wie in der Datenbankfunktion sonderpreise())
+  baseTitle: "Der Zwischenstand",
+  baseIntro: "So steht es nach 23 Türchen. Aber freut euch nicht zu früh: Jetzt werden noch die Sonderpunkte verteilt!",
+  toPrizes: "Zu den Sonderpreisen ✨",
+  prizeTitle: "Die Sonderpreise",
+  prizeCount: (i, n) => "Sonderpreis " + i + " von " + n,
+  goes: "Und der Preis geht an …",
+  reveal: "Auflösen 🥁",
+  nextPrize: "Nächster Preis", toSummary: "Alle Preise ansehen", toRanking: "Zur Gesamtwertung 🏆",
+  skip: "Überspringen",
+  secret: "Vorschau: Wer gewinnt, bleibt auch für Admins bis zum 24. geheim.",
+  special: n => "inkl. " + n + (n === 1 ? " Sonderpunkt" : " Sonderpunkte"),
+  specialShort: n => "inkl. " + n + " ✨",
+  and: " und ",
+  prizes: {
+    knapp: { e: "😭", t: "Knapp daneben", d: "War am häufigsten auf Platz 4, immer haarscharf am Treppchen vorbei.", p: 1, w: n => n + "× Platz 4" },
+    daneben: { e: "🚽", t: "Griff ins Klo", d: "Hat in den Quizzen am häufigsten falsch getippt.", p: 1, w: n => n + (n === 1 ? " falscher Tipp" : " falsche Tipps") },
+    eule: { e: "🦉", t: "Nachteule", d: "Hat am häufigsten zwischen 0 und 5 Uhr abgegeben.", p: 1, w: n => n + "× mitten in der Nacht" },
+    druecker: { e: "🐌", t: "Auf den letzten Drücker", d: "Hat am häufigsten nach 23 Uhr abgegeben.", p: 1, w: n => n + "× nach 23 Uhr" },
+    blitz: { e: "⚡", t: "Blitzbirne", d: "Hat im Schnitt am schnellsten nach Mitternacht abgegeben.", p: 2, w: n => "im Schnitt nach " + dauer(n) },
+    schleuder: { e: "💝", t: "Emoji-Schleuder", d: "Hat die meisten Emojis verteilt.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " verteilt" },
+    liebling: { e: "🧲", t: "Publikumsliebling", d: "Hat die meisten Emojis bekommen.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " bekommen" },
+  },
   title: "Die Gesamtwertung 2026",
   intro: "Wer hat die meisten Punkte gesammelt? Von hinten nach vorne …",
   drum: p => "Und auf Platz " + p + " …",
@@ -33,11 +57,101 @@ const T = {
   file: "Brunchies-2026.mp4",
 };
 
+// Sekunden als „3 h 12 min“
+function dauer(sek) {
+  const m = Math.max(1, Math.round(sek / 60)), h = Math.floor(m / 60);
+  return (h ? h + " h " : "") + (m % 60 || !h ? (m % 60) + " min" : "");
+}
+
+// Sonderpunkte zur Gesamtwertung addieren und neu sortieren
+function addPrizes(rows, prizes) {
+  return rows.map(r => {
+    const sonder = prizes.filter(p => p.user_id === r.user_id).reduce((a, p) => a + p.punkte, 0);
+    return { ...r, sonder, punkte: r.punkte + sonder };
+  }).sort((a, b) => b.punkte - a.punkte || a.name.localeCompare(b.name));
+}
+
+// Für die Startseite: Die Sonderpunkte zählen dort erst, wenn man die Show gesehen hat (oder der 24. vorbei ist),
+// sonst würde die Rangliste die Gewinner verraten.
+const seenKey = () => "finale-" + state.userId;
+export async function withPrizes(rows) {
+  const o = (state.overview || {})[24] || {};
+  let seen = false;
+  try { seen = !!localStorage.getItem(seenKey()); } catch { /* egal */ }
+  if (!o.is_open || !(seen || o.is_revealed)) return rows;
+  const { data } = await sb.rpc("sonderpreise");
+  return addPrizes(rows, data || []);
+}
+
 export async function buildRecap(ctx) {
-  const { data } = await sb.rpc("scoreboard");
-  const rows = data || [];
+  const [{ data }, { data: prizes }] = await Promise.all([sb.rpc("scoreboard"), sb.rpc("sonderpreise")]);
+  const rows = addPrizes(data || [], prizes || []);
   if (!rows.length) return showVideo(ctx);
-  showRanking(ctx, rows);
+  const secret = !ctx.overview.is_open; // Admin-Vorschau: Preise zeigen, Gewinner nicht
+  const groups = Object.keys(T.prizes)
+    .map(key => ({ ...T.prizes[key], who: (prizes || []).filter(p => p.preis === key) }))
+    .filter(g => secret || g.who.length);
+  if (!groups.length) return showRanking(ctx, rows);
+  showBase(ctx, data, () => showPrizes(ctx, groups, secret, () => showRanking(ctx, rows)));
+}
+
+// ---------- Zwischenstand: die normale Rangliste ohne Sonderpunkte ----------
+function showBase({ body }, rows, next) {
+  body.innerHTML =
+    '<div class="prize-show"><p class="question">' + T.baseTitle + '</p><p class="note-inline">' + T.baseIntro + "</p>" +
+    '<ol class="answers board base-list">' + rows.map(r =>
+      "<li" + (r.is_me ? ' class="me"' : "") + '><b class="rank">' + (1 + rows.filter(o => o.punkte > r.punkte).length) + ".</b><span>" +
+      esc(r.is_me ? T.you : r.name) + "</span><i>" + T.pts(r.punkte) + "</i></li>").join("") + "</ol>" +
+    '<button class="btn" type="button" id="toPrizes">' + T.toPrizes + "</button></div>";
+  $("#toPrizes", body).addEventListener("click", next);
+}
+
+// ---------- Sonderpreise: einer nach dem anderen, dann alle auf einen Blick ----------
+function showPrizes({ body }, groups, secret, toRanking) {
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const names = g => secret ? "???" : g.who.map(p => esc(p.is_me ? T.you : p.name)).join(", ").replace(/, ([^,]*)$/, T.and + "$1");
+  let timer = null;
+  onCleanup(() => clearTimeout(timer));
+  card(0);
+
+  function card(i) {
+    const g = groups[i], last = i === groups.length - 1;
+    body.innerHTML =
+      '<div class="prize-show"><p class="question">' + T.prizeTitle + "</p>" +
+      (secret ? '<p class="note-inline">' + T.secret + "</p>" : "") +
+      '<p class="quiz-count">' + T.prizeCount(i + 1, groups.length) + "</p>" +
+      '<div class="prize"><span class="prize-emo" aria-hidden="true">' + g.e + "</span><h3>" + g.t + "</h3><p>" + g.d + "</p>" +
+      '<div class="prize-win" id="prizeWin" aria-live="polite"></div></div>' +
+      '<button class="btn" type="button" id="prizeBtn">' + T.reveal + "</button>" +
+      '<button class="linkbtn" type="button" id="prizeSkip">' + T.skip + "</button>" +
+      '<div class="confetti" id="confetti" aria-hidden="true"></div></div>';
+    const win = $("#prizeWin", body), btn = $("#prizeBtn", body);
+    $("#prizeSkip", body).addEventListener("click", summary);
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      win.innerHTML = '<p class="prize-drum">' + T.goes + "</p>";
+      timer = setTimeout(() => {
+        win.innerHTML = '<div class="prize-name"><b>' + names(g) + "</b><small>" +
+          (secret ? "" : g.w(Number(g.who[0].wert)) + " · ") + "+" + T.pts(g.p) + "</small></div>";
+        if (!calm) confetti($("#confetti", body), 50);
+        btn.textContent = last ? T.toSummary : T.nextPrize;
+        btn.disabled = false;
+        btn.addEventListener("click", () => (last ? summary() : card(i + 1)), { once: true });
+      }, calm ? 0 : 1500);
+    }, { once: true });
+  }
+
+  function summary() {
+    clearTimeout(timer);
+    body.innerHTML =
+      '<div class="prize-show"><p class="question">' + T.prizeTitle + "</p>" +
+      '<ul class="answers prize-list">' + groups.map(g =>
+        "<li" + (g.who.some(p => p.is_me) ? ' class="me"' : "") + '><span class="prize-mini" aria-hidden="true">' + g.e + "</span><span><b>" + names(g) + "</b><small>" +
+        g.t + (secret ? "" : " · " + g.w(Number(g.who[0].wert))) + "</small></span><i>+" + g.p + "</i></li>").join("") + "</ul>" +
+      '<button class="btn" type="button" id="rankBtn">' + T.toRanking + "</button></div>";
+    $("#rankBtn", body).addEventListener("click", toRanking);
+    body.scrollTop = 0;
+  }
 }
 
 // ---------- Rangliste als Show ----------
@@ -71,7 +185,7 @@ function showRanking(ctx, rows) {
   const items = rest.map(r => {
     const li = document.createElement("li");
     li.className = "fin-row" + (r.is_me ? " me" : "");
-    li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + name(r) + "</span><i>" + T.pts(r.punkte) + "</i>";
+    li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + name(r) + (r.sonder ? ' <small class="fin-sonder">' + T.special(r.sonder) + "</small>" : "") + "</span><i>" + T.pts(r.punkte) + "</i>";
     return li;
   }).reverse(); // Reihenfolge des Einblendens: vom letzten Platz bis Platz 4
 
@@ -85,7 +199,7 @@ function showRanking(ctx, rows) {
     col.className = "fin-step p" + p + " c" + (i + 1) + (g.some(r => r.is_me) ? " me" : "");
     col.innerHTML =
       '<div class="fin-who"><span class="fin-medal">' + (p === 1 ? "👑" : p === 2 ? "🥈" : "🥉") + "</span>" +
-      g.map(r => "<b>" + name(r) + "</b>").join("") +
+      g.map(r => "<b>" + name(r) + "</b>" + (r.sonder ? '<small class="fin-sonder">' + T.specialShort(r.sonder) + "</small>" : "")).join("") +
       "<small>" + T.pts(g[0].punkte) + "</small><em>" + T.honor[p] + "</em></div>" +
       '<div class="fin-block">' + p + "</div>";
     pod.append(col);
@@ -100,6 +214,7 @@ function showRanking(ctx, rows) {
   function finish() {
     if (done) return;
     done = true;
+    if (ctx.overview.is_open) { try { localStorage.setItem(seenKey(), "1"); } catch { /* egal */ } }
     timers.forEach(clearTimeout);
     items.forEach(li => { if (!li.isConnected) list.prepend(li); li.classList.add("in"); });
     list.scrollTop = 0;

@@ -541,3 +541,26 @@ canvas.prev { width: 100%; height: auto; border: 3px solid var(--ink); border-ra
 @keyframes zoomIn { from { opacity: 0; transform: scale(.97); } }
 /* iPhone: schnelles Mehrfach-Tippen (z. B. Rückgängig) soll nicht zoomen */
 button, .btn, .pen, a { touch-action: manipulation; }
+
+/* Türchen 24: Sonderpreise vor der Rangliste */
+.prize-show { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.prize-show > * { margin: 0; }
+.prize { display: grid; gap: 8px; justify-items: center; width: 100%; padding: 18px 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 4px 4px 0 var(--shadow); }
+.prize h3, .prize p { margin: 0; }
+.prize h3 { font-family: var(--display); font-size: 1.5rem; line-height: 1.15; }
+.prize-emo { font-size: 4rem; line-height: 1; animation: fin-bounce 1.6s ease-in-out infinite; }
+.prize-win { display: grid; place-items: center; min-height: 84px; width: 100%; }
+.prize-drum { font-weight: 800; animation: fin-drum 1.4s ease-in-out; }
+.prize-name { display: grid; gap: 4px; overflow-wrap: anywhere; animation: pop .35s cubic-bezier(.3,1.6,.6,1); }
+.prize-name b { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; }
+.prize-name small { font-size: .9rem; opacity: .8; }
+.prize-list, .base-list { width: 100%; text-align: left; }
+.answers.board.base-list { gap: 6px; }
+.answers.board.base-list li { padding: 5px 12px; font-size: .92rem; }
+.prize-list li .prize-mini { flex: none; font-size: 1.5rem; line-height: 1; }
+.prize-list li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.answers.prize-list li b { max-width: none; }
+.finale .fin-podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prize-list small { font-size: .8rem; opacity: .75; }
+.fin-sonder { font-size: .74rem; opacity: .7; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .prize-emo, .prize-drum, .prize-name { animation: none; } }
