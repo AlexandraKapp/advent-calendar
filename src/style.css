@@ -554,9 +554,8 @@ button, .btn, .pen, a { touch-action: manipulation; }
 .prize-name { display: grid; gap: 4px; overflow-wrap: anywhere; animation: pop .35s cubic-bezier(.3,1.6,.6,1); }
 .prize-name b { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; }
 .prize-name small { font-size: .9rem; opacity: .8; }
-.prize-list, .base-list { width: 100%; text-align: left; }
-.answers.board.base-list { gap: 6px; }
-.answers.board.base-list li { padding: 5px 12px; font-size: .92rem; }
+.prize-list { width: 100%; text-align: left; }
+.finale .base-wait { min-height: 2.6em; line-height: 1.3; font-size: .92rem; white-space: pre-line; }
 .prize-list li .prize-mini { flex: none; font-size: 1.5rem; line-height: 1; }
 .prize-list li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .answers.prize-list li b { max-width: none; }

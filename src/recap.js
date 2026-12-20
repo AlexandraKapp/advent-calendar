@@ -12,7 +12,8 @@ const VIDEO_PATH = "rueckblick-2026.mp4";
 const T = {
   // Sonderpreise (Schlüssel wie in der Datenbankfunktion sonderpreise())
   baseTitle: "Der Zwischenstand",
-  baseIntro: "So steht es nach 23 Türchen. Aber freut euch nicht zu früh: Jetzt werden noch die Sonderpunkte verteilt!",
+  baseIntro: "So steht es nach 23 Türchen …",
+  baseWait: "Aber nicht so schnell …\nein paar Punkte stehen noch aus!",
   toPrizes: "Zu den Sonderpreisen ✨",
   prizeTitle: "Die Sonderpreise",
   prizeCount: (i, n) => "Sonderpreis " + i + " von " + n,
@@ -95,15 +96,50 @@ export async function buildRecap(ctx) {
   showBase(ctx, data, () => showPrizes(ctx, groups, secret, () => showRanking(ctx, rows)));
 }
 
-// ---------- Zwischenstand: die normale Rangliste ohne Sonderpunkte ----------
+// Zeile fliegt oben in die Liste ein, die anderen rutschen nach unten
+function flyIn(list, li) {
+  list.prepend(li);
+  list.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => li.classList.add("in")));
+}
+
+// ---------- Zwischenstand: die normale Rangliste ohne Sonderpunkte, von hinten nach vorne ----------
+// Danach „Aber nicht so schnell …“, und die Sonderpreise beginnen von selbst.
 function showBase({ body }, rows, next) {
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   body.innerHTML =
-    '<div class="prize-show"><p class="question">' + T.baseTitle + '</p><p class="note-inline">' + T.baseIntro + "</p>" +
-    '<ol class="answers board base-list">' + rows.map(r =>
-      "<li" + (r.is_me ? ' class="me"' : "") + '><b class="rank">' + (1 + rows.filter(o => o.punkte > r.punkte).length) + ".</b><span>" +
-      esc(r.is_me ? T.you : r.name) + "</span><i>" + T.pts(r.punkte) + "</i></li>").join("") + "</ol>" +
-    '<button class="btn" type="button" id="toPrizes">' + T.toPrizes + "</button></div>";
-  $("#toPrizes", body).addEventListener("click", next);
+    '<div class="finale"><p class="question">' + T.baseTitle + '</p><p class="note-inline fin-intro">' + T.baseIntro + "</p>" +
+    '<p class="fin-drum base-wait" id="baseWait" aria-live="polite"></p>' +
+    '<ol class="answers board fin-list" id="baseList"></ol>' +
+    (calm ? '<button class="btn fin-video" type="button" id="toPrizes">' + T.toPrizes + "</button>" : "") + "</div>";
+  const list = $("#baseList", body), msg = $("#baseWait", body);
+  const items = rows.map(r => {
+    const li = document.createElement("li");
+    li.className = "fin-row" + (r.is_me ? " me" : "");
+    li.innerHTML = '<b class="rank">' + (1 + rows.filter(o => o.punkte > r.punkte).length) + ".</b><span>" +
+      esc(r.is_me ? T.you : r.name) + "</span><i>" + T.pts(r.punkte) + "</i>";
+    return li;
+  });
+  const say = () => { msg.textContent = T.baseWait; msg.classList.add("pop"); };
+
+  if (calm) { // ohne Animation: alles sofort, weiter per Knopf
+    items.forEach(li => { li.classList.add("in"); list.append(li); });
+    say();
+    $("#toPrizes", body).addEventListener("click", next);
+    return;
+  }
+  const timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  onCleanup(() => timers.forEach(clearTimeout));
+  const gap = Math.max(300, Math.min(700, 7000 / items.length));
+  let t = 900;
+  items.reverse().forEach((li, i) => {
+    if (i === items.length - 1) t += 500; // kleine Pause vor dem ersten Platz
+    later(t, () => flyIn(list, li));
+    t += gap;
+  });
+  later(t += 1200, say);
+  later(t += 3800, next);
 }
 
 // ---------- Sonderpreise: einer nach dem anderen, dann alle auf einen Blick ----------
@@ -235,7 +271,7 @@ function showRanking(ctx, rows) {
   let t = 900;
   const gap = Math.max(220, Math.min(650, 5000 / Math.max(1, items.length)));
   // Neuer Platz kommt oben in die Liste (gut sichtbar), die anderen rutschen nach unten
-  items.forEach(li => { later(t, () => { list.prepend(li); list.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => li.classList.add("in"))); }); t += gap; });
+  items.forEach(li => { later(t, () => flyIn(list, li)); t += gap; });
   t += 600;
   // Treppchen von der dritten zur ersten Säule; bei Gleichstand „ebenfalls auf Platz …“
   [2, 1, 0].forEach(i => {
