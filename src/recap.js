@@ -30,7 +30,7 @@ const T = {
     daneben: { e: "🚽", t: "Griff ins Klo", d: "Hat in den Quizzen am häufigsten falsch getippt.", p: 1, w: n => n + (n === 1 ? " falscher Tipp" : " falsche Tipps") },
     eule: { e: "🦉", t: "Nachteule", d: "Hat am häufigsten zwischen 0 und 5 Uhr abgegeben.", p: 1, w: n => n + "× mitten in der Nacht" },
     druecker: { e: "🐌", t: "Auf den letzten Drücker", d: "Hat am häufigsten nach 23 Uhr abgegeben.", p: 1, w: n => n + "× nach 23 Uhr" },
-    blitz: { e: "⚡", t: "Blitzbirne", d: "Hat im Schnitt am schnellsten nach Mitternacht abgegeben.", p: 2, w: n => "im Schnitt nach " + dauer(n) },
+    blitz: { e: "⚡", t: "Blitzbirne", d: "Hat bei den Spielen auf Zeit am schnellsten getippt.", p: 2, w: n => "nur " + String(Math.round(n)) + " % der Zeit gebraucht" },
     schleuder: { e: "💝", t: "Emoji-Schleuder", d: "Hat die meisten Emojis verteilt.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " verteilt" },
     liebling: { e: "🧲", t: "Publikumsliebling", d: "Hat die meisten Emojis bekommen.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " bekommen" },
   },
@@ -57,12 +57,6 @@ const T = {
   noVideo: "Das Video ist noch nicht da. Schau später noch mal vorbei.",
   file: "Brunchies-2026.mp4",
 };
-
-// Sekunden als „3 h 12 min“
-function dauer(sek) {
-  const m = Math.max(1, Math.round(sek / 60)), h = Math.floor(m / 60);
-  return (h ? h + " h " : "") + (m % 60 || !h ? (m % 60) + " min" : "");
-}
 
 // Sonderpunkte zur Gesamtwertung addieren und neu sortieren
 function addPrizes(rows, prizes) {

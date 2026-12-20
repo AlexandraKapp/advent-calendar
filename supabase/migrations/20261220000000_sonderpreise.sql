@@ -44,13 +44,37 @@ language sql stable security definer set search_path = public as $$
   select p.user_id, count(*)::int from plaetze p where p.platz = 4 and p.day < 24 group by p.user_id;
 $$;
 
+-- Spiele auf Zeit: welchen Anteil der Zeit hat jemand pro Spiel im Schnitt bis zum Tipp gebraucht (0 bis 1)?
+-- Anteil statt Sekunden, weil die Spiele verschieden lang sind. Bei Film, Montagsmaler und „Wer ist das?“
+-- zählen nur richtige Tipps, sonst gewinnt blindes Drauflostippen. Schätzfragen haben kein Richtig/Falsch.
+create or replace function public.tipp_tempo()
+returns table (day int, user_id uuid, anteil numeric)
+language sql stable security definer set search_path = public as $$
+  select x.day, x.user_id, avg(least(1, greatest(0, x.anteil)))
+  from (
+    select a.day, a.user_id, extract(epoch from (a.created_at - s.started_at)) / d.countdown as anteil
+      from doors d join door_starts s on s.day = d.day join answers a on a.day = d.day and a.user_id = s.user_id
+      where d.kind = 'schaetzen' and d.countdown is not null and a.answer <> '⏱'
+    union all
+    select f.day, f.user_id, extract(epoch from (f.answered_at - f.shown_at)) / film_secs()
+      from film_answers f where f.correct and f.answered_at is not null
+    union all
+    select m.day, m.user_id, extract(epoch from (m.answered_at - m.shown_at)) / 60
+      from montag_guesses m where m.correct and m.answered_at is not null
+    union all
+    -- „Wer ist das?“: Die Punkte zählen mit der Zeit runter, daraus ergibt sich der Anteil
+    select r.day, r.user_id, 1 - r.points / 60.0 from raten_runden r where r.correct and r.points is not null
+  ) x
+  where x.day < 24 and door_is_revealed(x.day)
+  group by x.day, x.user_id;
+$$;
+
 create or replace function public.sonderpreise()
 returns table (nr int, preis text, user_id uuid, name text, punkte int, wert numeric, is_me boolean)
 language sql stable security definer set search_path = public as $$
   with
   ab as (
-    select a.day, a.user_id, extract(epoch from (a.ab - door_open_at(a.day))) as sek,
-      extract(hour from a.ab at time zone 'Europe/Berlin') as std
+    select a.day, a.user_id, extract(hour from a.ab at time zone 'Europe/Berlin') as std
     from abgaben_alle() a
   ),
   roh as (
@@ -68,10 +92,10 @@ language sql stable security definer set search_path = public as $$
     union all
     select 4, 'druecker', 1, ab.user_id, count(*)::numeric from ab where ab.std >= 23 group by ab.user_id
     union all
-    -- Durchschnitt statt Summe, und nur wer bei mindestens zwei Dritteln der Türchen dabei war.
+    -- Nur wer bei mindestens zwei Dritteln der Zeitspiele dabei war; wert = verbrauchte Zeit in Prozent.
     -- Negativ, damit überall der größte Wert gewinnt.
-    select 5, 'blitz', 2, ab.user_id, -round(avg(ab.sek)) from ab group by ab.user_id
-      having count(*) >= greatest(1, floor((select count(distinct z.day) from ab z) * 2 / 3.0))
+    select 5, 'blitz', 2, t.user_id, -round(100 * avg(t.anteil), 1) from tipp_tempo() t group by t.user_id
+      having count(*) >= greatest(1, floor((select count(distinct z.day) from tipp_tempo() z) * 2 / 3.0))
     union all
     select 6, 'schleuder', 2, r.user_id, count(*)::numeric from reactions r
       where r.day < 24 and door_is_revealed(r.day) group by r.user_id
@@ -90,6 +114,6 @@ language sql stable security definer set search_path = public as $$
   order by r.nr, r.name;
 $$;
 
-revoke all on function public.abgaben_alle(), public.vierte_plaetze() from public, anon, authenticated;
+revoke all on function public.abgaben_alle(), public.vierte_plaetze(), public.tipp_tempo() from public, anon, authenticated;
 revoke all on function public.sonderpreise() from public, anon;
 grant execute on function public.sonderpreise() to authenticated;
