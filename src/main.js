@@ -179,7 +179,7 @@ async function paintScore() {
     if (r.punkte !== last) { rank = i + 1; last = r.punkte; }
     const li = document.createElement("li");
     li.innerHTML = '<b class="rank">' + (r.punkte === 0 ? "–" : rank + ".") + "</b><span>" + esc(r.is_me ? "Du" : r.name) + "</span><i>" + r.punkte + "</i>";
-    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen + (r.abzug ? " · Kein Emoji vergeben −" + r.abzug : "") + (r.sonder ? " · Sonderpreise " + r.sonder : "");
+    li.title = "Rätsel " + r.raetsel + " · Spiele " + r.spiele + " · Mitmachen " + r.mitmachen + " · Reaktionen " + r.reaktionen + (r.abzug ? " · Kein Emoji vergeben −" + r.abzug : "") + (r.sonder ? " · Sonderpunkte " + r.sonder : "");
     if (r.is_me) li.classList.add("me");
     list.append(li);
   });
