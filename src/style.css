@@ -561,5 +561,10 @@ button, .btn, .pen, a { touch-action: manipulation; }
 .answers.prize-list li b { max-width: none; }
 .finale .fin-podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .prize-list small { font-size: .8rem; opacity: .75; }
-.fin-sonder { font-size: .74rem; opacity: .7; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .prize-emo, .prize-drum, .prize-name { animation: none; } }
+/* „Weiter zum Video“: springt groß auf und pulsiert dann, damit ihn niemand übersieht */
+.finale .fin-video-big { width: 100%; justify-content: center; padding: 18px 20px; font-size: 1.35rem; margin: 6px 0 4px; position: relative; z-index: 2;
+  animation: video-pop .9s cubic-bezier(.3,1.6,.6,1), video-pulse 1.5s ease-in-out .9s infinite; }
+@keyframes video-pop { 0% { transform: scale(0) rotate(-8deg); } 55% { transform: scale(1.18) rotate(3deg); } 100% { transform: none; } }
+@keyframes video-pulse { 50% { transform: scale(1.045); } }
+@media (prefers-reduced-motion: reduce) { .finale .fin-video-big { animation: none; } }

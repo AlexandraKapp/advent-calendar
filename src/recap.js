@@ -22,8 +22,6 @@ const T = {
   nextPrize: "Weiter", toSummary: "Alle Sonderpunkte ansehen", toRanking: "Zur Gesamtwertung 🏆",
   skip: "Überspringen",
   secret: "Vorschau: Wer gewinnt, bleibt auch für Admins bis zum 24. geheim.",
-  special: n => "inkl. " + n + (n === 1 ? " Sonderpunkt" : " Sonderpunkte"),
-  specialShort: n => "inkl. " + n + " ✨",
   and: " und ",
   prizes: {
     knapp: { e: "😭", t: "Knapp daneben", d: "War am häufigsten auf Platz 4, immer haarscharf am Treppchen vorbei.", p: 1, w: n => n + "× Platz 4" },
@@ -201,7 +199,7 @@ function showRanking(ctx, rows) {
     '<div class="finale">' +
     '<p class="question">' + T.title + "</p>" +
     '<p class="note-inline fin-intro" id="finIntro">' + T.intro + "</p>" +
-    '<button class="btn fin-video" type="button" id="finVideo" hidden>' + T.toVideo + "</button>" +
+    '<button class="btn fin-video fin-video-big" type="button" id="finVideo" hidden>' + T.toVideo + "</button>" +
     '<p class="fin-sound" id="finSound" hidden>' + T.soundSmall + "</p>" +
     '<div class="fin-podium" id="finPodium"></div>' +
     '<p class="fin-drum" id="finDrum" aria-live="polite"></p>' +
@@ -215,7 +213,7 @@ function showRanking(ctx, rows) {
   const items = rest.map(r => {
     const li = document.createElement("li");
     li.className = "fin-row" + (r.is_me ? " me" : "");
-    li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + name(r) + (r.sonder ? ' <small class="fin-sonder">' + T.special(r.sonder) + "</small>" : "") + "</span><i>" + T.pts(r.punkte) + "</i>";
+    li.innerHTML = '<b class="rank">' + r.platz + ".</b><span>" + name(r) + "</span><i>" + T.pts(r.punkte) + "</i>";
     return li;
   }).reverse(); // Reihenfolge des Einblendens: vom letzten Platz bis Platz 4
 
@@ -229,7 +227,7 @@ function showRanking(ctx, rows) {
     col.className = "fin-step p" + p + " c" + (i + 1) + (g.some(r => r.is_me) ? " me" : "");
     col.innerHTML =
       '<div class="fin-who"><span class="fin-medal">' + (p === 1 ? "👑" : p === 2 ? "🥈" : "🥉") + "</span>" +
-      g.map(r => "<b>" + name(r) + "</b>" + (r.sonder ? '<small class="fin-sonder">' + T.specialShort(r.sonder) + "</small>" : "")).join("") +
+      g.map(r => "<b>" + name(r) + "</b>").join("") +
       "<small>" + T.pts(g[0].punkte) + "</small><em>" + T.honor[p] + "</em></div>" +
       '<div class="fin-block">' + p + "</div>";
     pod.append(col);
@@ -256,6 +254,7 @@ function showRanking(ctx, rows) {
     const v = $("#finVideo", body);
     v.hidden = false;
     v.focus({ preventScroll: true });
+    v.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   $("#finVideo", body).addEventListener("click", () => showVideo(ctx, rows));
 
