@@ -28,9 +28,9 @@ const T = {
     daneben: { e: "🚽", t: "Griff ins Klo", d: "Hat in den Quizzen am häufigsten falsch getippt.", p: 1, w: n => n + (n === 1 ? " falscher Tipp" : " falsche Tipps") },
     eule: { e: "🦉", t: "Nachteule", d: "Hat am häufigsten zwischen 0 und 5 Uhr abgegeben.", p: 1, w: n => n + "× mitten in der Nacht" },
     druecker: { e: "🐌", t: "Auf den letzten Drücker", d: "Hat am häufigsten nach 23 Uhr abgegeben.", p: 1, w: n => n + "× nach 23 Uhr" },
-    blitz: { e: "⚡", t: "Blitzbirne", d: "Hat bei den Spielen auf Zeit am schnellsten getippt.", p: 2, w: n => "nur " + String(Math.round(n)) + " % der Zeit gebraucht" },
-    schleuder: { e: "💝", t: "Emoji-Schleuder", d: "Hat die meisten Emojis verteilt.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " verteilt" },
-    liebling: { e: "🧲", t: "Publikumsliebling", d: "Hat die meisten Emojis bekommen.", p: 2, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " bekommen" },
+    blitz: { e: "⚡", t: "Blitzbirne", d: "Hat bei den Spielen auf Zeit am schnellsten getippt.", p: 3, w: n => "nur " + String(Math.round(n)) + " % der Zeit gebraucht" },
+    schleuder: { e: "💝", t: "Emoji-Schleuder", d: "Hat die meisten Emojis verteilt.", p: 3, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " verteilt" },
+    liebling: { e: "🧲", t: "Publikumsliebling", d: "Hat die meisten Emojis bekommen.", p: 3, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " bekommen" },
   },
   title: "Die Gesamtwertung 2026",
   intro: "Wer hat die meisten Punkte gesammelt? Von hinten nach vorne …",
@@ -159,8 +159,9 @@ function showPrizes({ body }, groups, secret, toRanking) {
       btn.disabled = true;
       win.innerHTML = '<p class="prize-drum">' + T.goes + "</p>";
       timer = setTimeout(() => {
-        win.innerHTML = '<div class="prize-name"><b>' + names(g) + "</b><small>" +
-          (secret ? "" : g.w(Number(g.who[0].wert)) + " · ") + "+" + T.pts(g.p) + "</small></div>";
+        win.innerHTML = '<div class="prize-name"><b>' + names(g) + "</b>" +
+          (secret ? "" : "<small>" + g.w(Number(g.who[0].wert)) + "</small>") +
+          '<span class="prize-pts">+' + T.pts(g.p) + "</span></div>";
         if (!calm) confetti($("#confetti", body), 50);
         btn.textContent = last ? T.toSummary : T.nextPrize;
         btn.disabled = false;

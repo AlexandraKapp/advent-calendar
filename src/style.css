@@ -549,7 +549,7 @@ button, .btn, .pen, a { touch-action: manipulation; }
 .prize h3, .prize p { margin: 0; }
 .prize h3 { font-family: var(--display); font-size: 1.5rem; line-height: 1.15; }
 .prize-emo { font-size: 4rem; line-height: 1; animation: fin-bounce 1.6s ease-in-out infinite; }
-.prize-win { display: grid; place-items: center; min-height: 84px; width: 100%; }
+.prize-win { display: grid; place-items: center; min-height: 150px; width: 100%; }
 .prize-drum { font-weight: 800; animation: fin-drum 1.4s ease-in-out; }
 .prize-name { display: grid; gap: 4px; overflow-wrap: anywhere; animation: pop .35s cubic-bezier(.3,1.6,.6,1); }
 .prize-name b { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; }
@@ -568,3 +568,11 @@ button, .btn, .pen, a { touch-action: manipulation; }
 @keyframes video-pop { 0% { transform: scale(0) rotate(-8deg); } 55% { transform: scale(1.18) rotate(3deg); } 100% { transform: none; } }
 @keyframes video-pulse { 50% { transform: scale(1.045); } }
 @media (prefers-reduced-motion: reduce) { .finale .fin-video-big { animation: none; } }
+/* Sonderpunkte: großes Schild fliegt von unten ein und blinkt einmal auf */
+.prize-pts { justify-self: center; margin-top: 8px; padding: 8px 20px; border: 3px solid #000; border-radius: 999px; background: #ffd84a; color: #000;
+  font-family: var(--display); font-size: 1.9rem; line-height: 1.15; white-space: nowrap; box-shadow: 3px 3px 0 var(--shadow);
+  animation: pts-fly .75s cubic-bezier(.2,1.5,.4,1) .45s backwards, pts-flash .9s ease-out 1.2s; }
+@keyframes pts-fly { 0% { opacity: 0; transform: translateY(160px) scale(.3) rotate(-14deg); } 60% { opacity: 1; transform: translateY(-10px) scale(1.22) rotate(4deg); } 100% { transform: none; } }
+@keyframes pts-flash { 0%, 100% { filter: none; transform: none; box-shadow: 3px 3px 0 var(--shadow); } 35% { filter: brightness(1.35); transform: scale(1.14); box-shadow: 0 0 0 8px rgba(255, 216, 74, .65), 0 0 34px 14px rgba(255, 216, 74, .65); } }
+@media (prefers-reduced-motion: reduce) { .prize-pts { animation: none; } }
+.answers.prize-list li i { font-size: 1.35rem; }
