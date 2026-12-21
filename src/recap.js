@@ -26,7 +26,7 @@ const T = {
   prizes: {
     knapp: { e: "😭", t: "Knapp daneben", d: "War am häufigsten auf Platz 4, immer haarscharf am Treppchen vorbei.", p: 1, w: n => n + "× Platz 4" },
     daneben: { e: "🚽", t: "Griff ins Klo", d: "Hat in den Quizzen am häufigsten falsch getippt.", p: 1, w: n => n + (n === 1 ? " falscher Tipp" : " falsche Tipps") },
-    eule: { e: "🦉", t: "Nachteule", d: "Hat am häufigsten zwischen 0 und 5 Uhr abgegeben.", p: 1, w: n => n + "× mitten in der Nacht" },
+    erste: { e: "🐦", t: "Früher Vogel", d: "Hat am häufigsten als Erste*r geantwortet.", p: 1, w: n => n + "× als Erste*r" },
     druecker: { e: "🐌", t: "Auf den letzten Drücker", d: "Hat am häufigsten nach 23 Uhr abgegeben.", p: 1, w: n => n + "× nach 23 Uhr" },
     blitz: { e: "⚡", t: "Blitzbirne", d: "Hat bei den Spielen auf Zeit am schnellsten getippt.", p: 3, w: n => "nur " + String(Math.round(n)) + " % der Zeit gebraucht" },
     schleuder: { e: "💝", t: "Emoji-Schleuder", d: "Hat die meisten Emojis verteilt.", p: 3, w: n => n + (n === 1 ? " Emoji" : " Emojis") + " verteilt" },
